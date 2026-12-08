@@ -7,7 +7,9 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 //?} else
 /*import net.minecraft.client.gui.GuiGraphics;*/
-//? if >=1.21.6 {
+//? if >=26.4 {
+/*import net.minecraft.client.gui.GuiPipeline;
+*///?} elif >=1.21.6 {
 import net.minecraft.client.renderer.RenderPipelines;
 //?} elif >=1.21.2 {
 /*import net.minecraft.client.renderer.RenderType;
@@ -59,7 +61,10 @@ public final class Canvas {
     /** Draws a square texture scaled into {@code width} x {@code height}. */
     public void texture(Identifier texture, int x, int y, int width, int height, int textureSize, float alpha) {
         int tint = tint(alpha);
-        //? if >=1.21.6 {
+        //? if >=26.4 {
+        /*ctx.blit(GuiPipeline.TEXTURED, texture, x, y, 0.0F, 0.0F,
+                width, height, textureSize, textureSize, textureSize, textureSize, tint);
+        *///?} elif >=1.21.6 {
         ctx.blit(RenderPipelines.GUI_TEXTURED, texture, x, y, 0.0F, 0.0F,
                 width, height, textureSize, textureSize, textureSize, textureSize, tint);
         //?} elif >=1.21.2 {

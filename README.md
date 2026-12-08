@@ -16,12 +16,13 @@ system already has from the Spotify desktop app:
 
 macOS is not supported.
 
-Built for **Minecraft 1.21.1 through 26.3** on every loader from one codebase using
+Built for **Minecraft 1.21.1 through 26.4** on every loader from one codebase using
 [Stonecutter](https://stonecutter.kikugie.dev/).
 
 ## Supported versions
 
-Each row ships as `-fabric`, `-neoforge` and `-forge` jars. Quilt uses the Fabric jar.
+Each row ships as `-fabric`, `-neoforge` and `-forge` jars, except 26.4, which is Fabric/Quilt
+only until NeoForge and Forge release for it. Quilt uses the Fabric jar.
 
 | Jar | Covers |
 |---|---|
@@ -35,6 +36,7 @@ Each row ships as `-fabric`, `-neoforge` and `-forge` jars. Quilt uses the Fabri
 | `spotifywidget-<loader>-1.0.0+26.1.2.jar` | 26.1, 26.1.1, 26.1.2 |
 | `spotifywidget-<loader>-1.0.0+26.2.jar` | 26.2 |
 | `spotifywidget-<loader>-1.0.0+26.3.jar` | 26.3 |
+| `spotifywidget-fabric-1.0.0+26.4.jar` | 26.4 (Fabric/Quilt only) |
 
 | Loader | Needs |
 |---|---|
@@ -160,6 +162,6 @@ memory - point `JAVA_HOME_8_X64` at a 64-bit JDK 8 or remove the 32-bit one.
   only refreshes the timeline every few seconds.
 - Album art is downloaded, scaled and corner-rounded off-thread; the texture upload happens on the
   client tick, never inside HUD rendering.
-- Everything that Mojang renamed between 1.21.1 and 26.3 lives in `compat/`; loader entrypoints
+- Everything that Mojang renamed between 1.21.1 and 26.4 lives in `compat/`; loader entrypoints
   (HUD layer, key mappings, tick/shutdown events, config screen hook) live in `loader/`.
 - The mod is client only and never talks to the server you are playing on.

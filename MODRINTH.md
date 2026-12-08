@@ -22,7 +22,7 @@ Shows the song you're playing - album art, title, artist, time, little equaliser
 
 **Requires:** Fabric/Quilt: Fabric API, Mod Menu optional (settings UI). NeoForge/Forge: nothing extra. Windows/Linux only, client side only.
 
-`+1.21.1` `+1.21.3` `+1.21.4` `+1.21.5` `+1.21.8` `+1.21.10` `+1.21.11` `+26.1.2` `+26.2` `+26.3`
+`+1.21.1` `+1.21.3` `+1.21.4` `+1.21.5` `+1.21.8` `+1.21.10` `+1.21.11` `+26.1.2` `+26.2` `+26.3` `+26.4` (26.4: Fabric/Quilt only for now)
 
 ---
 

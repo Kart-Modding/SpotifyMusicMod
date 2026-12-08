@@ -33,6 +33,9 @@ public class FabricEntrypoint implements ClientModInitializer {
         //? if >=1.21.6 {
         HudElementRegistry.addLast(
                 Identifier.fromNamespaceAndPath(SpotifyWidgetClient.MOD_ID, "now_playing"),
+                //? if >=26.4 {
+                /*context -> SpotifyWidgetClient.render(new Canvas(context)));
+                *///?} else
                 (context, tickCounter) -> SpotifyWidgetClient.render(new Canvas(context)));
         //?} else
         /*HudRenderCallback.EVENT.register((context, tickCounter) -> SpotifyWidgetClient.render(new Canvas(context)));*/

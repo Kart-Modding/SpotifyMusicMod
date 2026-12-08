@@ -17,14 +17,15 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      # 1.21.x builds target Java 21, 26.x targets Java 25. The runner's preinstalled
+      # 1.21.x builds target Java 21, 26.x targets Java 25. Java 25 is listed last so it becomes
+      # JAVA_HOME: Gradle itself must run on 25 (gradle-daemon-jvm.properties). The runner's preinstalled
       # 64-bit JDK 8 (JAVA_HOME_8_X64) covers ForgeGradle's mapping step.
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: |
-            25
             21
+            25
 
       # Caches ~/.gradle, including the decompiled Minecraft for every Loom/MDG/ForgeGradle node
       - uses: gradle/actions/setup-gradle@v6

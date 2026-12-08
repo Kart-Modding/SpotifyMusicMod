@@ -28,8 +28,8 @@ stonecutter {
          * One node per binary-compatible group and loader, named "<group>-<loader>".
          * Each jar covers the range in mod.mc_compat. Quilt runs the Fabric jars as-is.
          */
-        fun group(name: String, minecraft: String = name) {
-            for (loader in listOf("fabric", "neoforge", "forge"))
+        fun group(name: String, minecraft: String = name, loaders: List<String> = listOf("fabric", "neoforge", "forge")) {
+            for (loader in loaders)
                 version("$name-$loader", minecraft).buildscript("build.$loader.gradle.kts")
         }
 
@@ -37,6 +37,8 @@ stonecutter {
         group("26.1.x", "26.1.2")
         group("26.2.x", "26.2")
         group("26.3.x", "26.3")
+        // NeoForge and Forge have no 26.4 release yet
+        group("26.4.x", "26.4", loaders = listOf("fabric"))
         vcsVersion = "26.3.x-fabric"
     }
 }
@@ -47,6 +49,7 @@ rootProject.name = "SpotifyHud"
 // so only the Fabric nodes get it. projectsLoaded runs before any project is configured.
 gradle.projectsLoaded {
     rootProject.subprojects {
-        if (name.endsWith("-fabric")) extra["loomx.loom_version"] = "1.17-SNAPSHOT"
+        // 26.4 needs a newer Loom: 1.17 cannot parse its LWJGL version ("3.x.y-mojang")
+        if (name.endsWith("-fabric")) extra["loomx.loom_version"] = if (name.startsWith("26.4")) "1.19.7" else "1.17-SNAPSHOT"
     }
 }

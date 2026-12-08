@@ -89,3 +89,9 @@ fabric.deps.fabric_api = "0.160.7+26.3"
 fabric.deps.modmenu = "21.0.0-beta.1"
 neoforge.deps.neoforge = "26.3.0.84"
 forge.deps.forge = "26.3-66.0.12"
+
+["26.4.x"]
+mod.mc_compat = "~26.4"
+mod.mc_releases = ["26.4"]
+fabric.deps.fabric_api = "0.169.2+26.4"
+fabric.deps.modmenu = "22.0.0-beta.2"
