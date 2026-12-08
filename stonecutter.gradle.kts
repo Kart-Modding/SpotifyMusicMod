@@ -21,5 +21,10 @@ stonecutter parameters {
         string(current.parsed >= "26.3") {
             replace("InputConstants.Type.KEYSYM", "InputConstants.Type.KEYBOARD")
         }
+
+        // Minecraft 26.4 removed Screen.addRenderableOnly; Painter is an inert widget there
+        string(current.parsed >= "26.4") {
+            replace("addRenderableOnly(new Painter", "addRenderableWidget(new Painter")
+        }
     }
 }

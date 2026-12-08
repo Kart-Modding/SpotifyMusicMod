@@ -1,29 +1,41 @@
-# Spotify Widget
+![Spoty Widget](https://raw.githubusercontent.com/Kart-Modding/SpotifyMusicMod/main/Promotional_art/infographics/banner.png)
 
-Also avalible on [curseforge](https://www.curseforge.com/minecraft/mc-mods/spoty-widget/preview)
+**See what's playing without leaving the game.** Spoty Widget puts your song in a corner of the screen: album art, title, artist and time, in one of eight designs.
 
-Shows the song you're playing - album art, title, artist, time, little equaliser - in the corner. No more alt tabbing to check the current song.
+**No Spotify account. No API key. No login.** It reads what the Spotify desktop app already tells your system.
 
-**No Spotify account. No API key. No login.**
+![How it works](https://raw.githubusercontent.com/Kart-Modding/SpotifyMusicMod/main/Promotional_art/infographics/how-it-works.png)
 
-![Widget Preview](https://cdn.modrinth.com/data/pjhN6TWN/images/bffd731843d1b21b0347f1ebd6a5b42a2ffa25eb.png)
+![In game](https://raw.githubusercontent.com/Kart-Modding/SpotifyMusicMod/main/Promotional_art/compressed/2026-11-04_19.57.32.jpg)
 
----
+![Features](https://raw.githubusercontent.com/Kart-Modding/SpotifyMusicMod/main/Promotional_art/infographics/features.png)
 
-**5 designs:** Classic, Progress bar, Compact, Above hotbar, Vanilla tooltip - cycle with one button. Any corner, scale 0.5x-2x.
+![Designs](https://raw.githubusercontent.com/Kart-Modding/SpotifyMusicMod/main/Promotional_art/infographics/designs.png)
 
-**Controls:** next/prev track, volume up/down, under Options → Controls.
+![Colours](https://raw.githubusercontent.com/Kart-Modding/SpotifyMusicMod/main/Promotional_art/infographics/colours.png)
 
-**Jukebox aware:** playing a record switches the widget to it and pauses Spotify.
+![Settings](https://raw.githubusercontent.com/Kart-Modding/SpotifyMusicMod/main/Promotional_art/infographics/settings.png)
 
----
+![Compatibility](https://raw.githubusercontent.com/Kart-Modding/SpotifyMusicMod/main/Promotional_art/infographics/compatibility.png)
 
-**Loaders:** Fabric, Quilt, NeoForge, Forge.
+## Setup
+- **Fabric / Quilt** - needs [Fabric API](https://modrinth.com/mod/fabric-api) ([QFAPI](https://modrinth.com/mod/qsl) on Quilt); settings via [Mod Menu](https://modrinth.com/mod/modmenu) (optional)
+- **NeoForge / Forge** - settings via *Mods → Spoty Widget → Config*
+- **Move on screen** in the settings - drag the widget, scroll to resize, arrow keys to nudge
+- **Arrow keys** in game - next and previous track, volume up and down; change them in *Options → Controls → Spoty Widget*
+- Client-side only - join any server
 
-**Requires:** Fabric/Quilt: Fabric API, Mod Menu optional (settings UI). NeoForge/Forge: nothing extra. Windows/Linux only, client side only.
+## Good to know
+- **Windows, Linux and macOS.** On macOS, allow Minecraft to control Spotify when asked (*System Settings → Privacy & Security → Automation*).
+- The Spotify desktop app must be running. Set Player to *Any player* to also show browsers, VLC and more.
+- Album art is looked up by artist and title on Deezer or iTunes. On Linux and macOS, Spotify provides the cover directly.
 
-`+1.21.1` `+1.21.3` `+1.21.4` `+1.21.5` `+1.21.8` `+1.21.10` `+1.21.11` `+26.1.2` `+26.2` `+26.3` `+26.4` (26.4: Fabric/Quilt only for now)
+**Jar suffix:** `+1.21.1` `+1.21.3` `+1.21.4` `+1.21.5` `+1.21.8` `+1.21.10` `+1.21.11` `+26.1.2` `+26.2` `+26.3` `+26.4` (26.4: Fabric/Quilt only for now)
 
----
+Also available on [CurseForge](https://www.curseforge.com/minecraft/mc-mods/spoty-widget). Source code on [GitHub](https://github.com/Kart-Modding/SpotifyMusicMod).
 
-Sugestions or problems? [My Links Website](https://link.karton.dev/)
+Suggestions or problems? Open an [issue](https://github.com/Kart-Modding/SpotifyMusicMod/issues) or visit [my links](https://link.karton.dev/).
+
+## Creator
+
+[![Kartonekk: lifetime downloads on Modrinth and CurseForge](https://github-mc-widget.vercel.app/api/badge/creator)](https://github.com/kartonekk)
