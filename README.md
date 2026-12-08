@@ -200,7 +200,7 @@ the jars for all versions and loaders as one artifact.
 ./gradlew buildAndCollect
 ```
 
-This builds every version for every loader. The jars go to `build/libs/1.1.0/`.
+This builds every version for every loader. The jars go to `build/libs/<mod version>/`.
 
 To build one node, run `./gradlew ":1.21.8-neoforge:build"`. Node names are `<version>-fabric|neoforge|forge`.
 To work on the code in an IDE, set the active node with the `stonecutter` Gradle tasks
