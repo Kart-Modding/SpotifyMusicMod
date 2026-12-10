@@ -2,10 +2,16 @@ name: Build
 
 # Builds every Minecraft version for Fabric (also used on Quilt), NeoForge and Forge.
 # A push to main that changes mod.version also uploads the jars to Modrinth and CurseForge.
+# A manual run on main with publish_tasks uploads just those, e.g. a jar an earlier upload left out.
 on:
   push:
   pull_request:
   workflow_dispatch:
+    inputs:
+      publish_tasks:
+        description: "Upload only these publish tasks of the current version (main only), e.g. :26.4.x-fabric:publishCurseforge"
+        required: false
+        default: ""
 
 permissions:
   contents: read
@@ -77,9 +83,29 @@ jobs:
         env:
           MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
           CURSEFORGE_TOKEN: ${{ secrets.CURSEFORGE_TOKEN }}
-        run: ./gradlew publishMods --stacktrace
+        # --continue: one rejected upload must not stop the others, or a re-run would duplicate them
+        run: ./gradlew publishMods --continue --stacktrace
+
+      # Manual run with publish_tasks: uploads only the named tasks, for the version already on main
+      - name: Publish selected tasks
+        id: selected
+        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.publish_tasks != ''
+        env:
+          MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
+          CURSEFORGE_TOKEN: ${{ secrets.CURSEFORGE_TOKEN }}
+          PUBLISH_TASKS: ${{ inputs.publish_tasks }}
+        run: |
+          read -ra tasks <<< "$PUBLISH_TASKS"
+          for task in "${tasks[@]}"; do
+            if ! [[ "$task" =~ ^:[A-Za-z0-9._-]+:publish(Mods|Modrinth|Curseforge)$ ]]; then
+              echo "::error::Not a publish task: $task (expected e.g. :26.4.x-fabric:publishCurseforge)"
+              exit 1
+            fi
+          done
+          export PUBLISH_CHANGELOG="- Version $(sed -n 's/^mod\.version *= *"\(.*\)"/\1/p' stonecutter.properties.toml)"
+          ./gradlew "${tasks[@]}" --continue --stacktrace
 
       # Every other run checks the publishing setup without uploading anything (no token = dry run)
       - name: Publish dry run
-        if: steps.version.outputs.changed != 'true'
+        if: steps.version.outputs.changed != 'true' && steps.selected.conclusion == 'skipped'
         run: ./gradlew publishMods --stacktrace

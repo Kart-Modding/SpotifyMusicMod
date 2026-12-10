@@ -122,10 +122,13 @@ publishMods {
         minecraftVersions.addAll(releases)
     }
 
-    curseforge {
+    // Only the releases CurseForge already lists (see stonecutter.gradle.kts); none: no CurseForge upload
+    @Suppress("UNCHECKED_CAST")
+    val curseforgeReleases = (rootProject.extra["curseforgeReleases"] as (String, List<String>) -> List<String>)(project.name, releases)
+    if (curseforgeReleases.isNotEmpty()) curseforge {
         projectId = "1655041"
         accessToken = providers.environmentVariable("CURSEFORGE_TOKEN")
-        minecraftVersions.addAll(releases)
+        minecraftVersions.addAll(curseforgeReleases)
         javaVersions.add(requiredJava)
         clientRequired = true
         serverRequired = false
