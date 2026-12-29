@@ -92,6 +92,10 @@ forge.deps.forge = "26.3-66.0.12"
 
 ["26.4.x"]
 mod.mc_compat = "~26.4"
-mod.mc_releases = ["26.4"]
-fabric.deps.fabric_api = "0.169.2+26.4"
-fabric.deps.modmenu = "22.0.0-beta.2"
+mod.mc_releases = ["26.4", "26.4.1"]
+# Fabric API for 26.4 needs Loader 0.20
+fabric.deps.fabric_loader = "0.20.1"
+fabric.deps.fabric_api = "0.170.1+26.4.1"
+fabric.deps.modmenu = "22.0.0-rc.3"
+neoforge.deps.neoforge = "26.4.1.7-beta"
+forge.deps.forge = "26.4.1-68.0.2"

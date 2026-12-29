@@ -50,8 +50,7 @@ That is all the setup.
 ### Which jar do I need?
 
 Each row ships as `-fabric`, `-neoforge` and `-forge` jars, named
-`spotifywidget-<loader>-<mod version>+<version>.jar`. Quilt uses the Fabric jar. 26.4 is Fabric/Quilt
-only until NeoForge and Forge release for it.
+`spotifywidget-<loader>-<mod version>+<version>.jar`. Quilt uses the Fabric jar.
 
 | Jar suffix | Minecraft versions |
 |---|---|
@@ -65,7 +64,7 @@ only until NeoForge and Forge release for it.
 | `+26.1.2` | 26.1, 26.1.1, 26.1.2 |
 | `+26.2` | 26.2 |
 | `+26.3` | 26.3 |
-| `+26.4` | 26.4 (Fabric/Quilt only) |
+| `+26.4.1` | 26.4, 26.4.1 |
 
 ## When the widget shows
 
@@ -107,8 +106,8 @@ hold Shift.
 | Start from | Lilac | Fills the custom colours from a preset |
 | Colours | Lilac preset | Background, song, artist, progress start and end, details |
 | Display | Always on | `Always on`, `15 seconds`, `5 seconds` |
-| Show at song start | ON | Timed modes: show when a track starts |
-| Show at song end | ON | Timed modes: show for the last seconds of a track |
+| Show at song start | ON | Timed modes, widget and lyrics: show when a track starts |
+| Show at song end | ON | Timed modes, widget and lyrics: show for the last seconds of a track |
 | Corner | Top left | Any of the four corners |
 | Scale | 1.00x | 0.5x to 2x |
 | Offset X / Y | 6 / 6 | Distance from the corner |
@@ -123,6 +122,15 @@ hold Shift.
 | Animations | ON | Pop-up style `Slide`, `Rise`, `Scale`, `Fade`, and its duration |
 | Case | As released | `UPPERCASE`, `lowercase`, `Capitalise` |
 | Long text | Scroll | Compact and cards: scroll or cut. Scroll speed and wait are adjustable |
+| Show lyrics | OFF | Lyrics in time with the song, from [LRCLIB](https://lrclib.net). Songs without synced lyrics show nothing |
+| Lyrics place | By the widget | `By the widget` or `Above hotbar` |
+| Lyrics display | Always on | `Always on`, `15 seconds`, `5 seconds`. Separate from the widget, so either can stay while the other hides |
+| Word by word | ON | Lights up each word as it is sung. Songs without word timing on LRCLIB light up line by line |
+| Lines | 3 | 1 to 5 lines at once |
+| Lyrics size / width | 1.00x / 200 px | A line that does not fit scrolls while it is sung |
+| Lyrics panel | ON | Background behind the lyrics |
+| Lyrics height | 0 | Above hotbar: moves the lyrics further up |
+| Lyrics timing | 0 s | Shifts lyrics that come early or late by up to 3 seconds |
 | Jukebox in widget | ON | Show a playing record instead of the desktop player |
 | Pause for jukebox | ON | Pause Spotify while a record plays and resume when it ends |
 | Player | Spotify only | Set to "Any player" to also read browsers, VLC, etc. |
@@ -185,9 +193,11 @@ You can turn off the widget part and the pause part separately in the settings.
 - **Album art**: Windows does not give usable cover art. The mod finds the cover by artist and title on
   Deezer, then on the iTunes search endpoint if Deezer has no match. Both are public and need no key.
   On Linux and macOS, Spotify publishes the real cover URL, and the mod uses it directly.
+- **Lyrics** (off by default): the mod searches [LRCLIB](https://lrclib.net) by artist and title, and picks
+  the version whose length matches the song, preferring one with word timing. It is public and needs no key.
 - The mod downloads, scales and rounds the album art on a background thread. It uploads the texture on the
   client tick, never during HUD rendering.
-- Everything that Mojang renamed between 1.21.1 and 26.4 is in `compat/`. Loader entrypoints (HUD layer,
+- Everything that Mojang renamed between 1.21.1 and 26.4.1 is in `compat/`. Loader entrypoints (HUD layer,
   key mappings, tick/shutdown events, config screen hook) are in `loader/`.
 - The mod is client only and never talks to the server you play on.
 
@@ -222,7 +232,7 @@ All other code is shared.
 
 ```
 src/main/java/dev/karton/spotifywidget/
-├── compat/   Mojang renames between 1.21.1 and 26.4
+├── compat/   Mojang renames between 1.21.1 and 26.4.1
 ├── config/   HudConfig, ConfigScreen, designs and corners
 ├── game/     JukeboxWatcher
 ├── hud/      WidgetRenderer, CoverArt

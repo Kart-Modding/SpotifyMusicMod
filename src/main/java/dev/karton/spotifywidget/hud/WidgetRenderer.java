@@ -5,10 +5,14 @@ import dev.karton.spotifywidget.config.DisplayMode;
 import dev.karton.spotifywidget.config.HudConfig;
 import dev.karton.spotifywidget.config.HudCorner;
 import dev.karton.spotifywidget.config.LongText;
+import dev.karton.spotifywidget.config.LyricsPlace;
 import dev.karton.spotifywidget.config.PopupStyle;
 import dev.karton.spotifywidget.config.TextCase;
 import dev.karton.spotifywidget.config.ThemeMode;
+import dev.karton.spotifywidget.config.WidgetLayout;
 import dev.karton.spotifywidget.game.JukeboxWatcher;
+import dev.karton.spotifywidget.media.Lyrics;
+import dev.karton.spotifywidget.media.LyricsLookup;
 import dev.karton.spotifywidget.media.Media;
 import dev.karton.spotifywidget.media.Track;
 import net.minecraft.resources.Identifier;
@@ -57,6 +61,8 @@ public final class WidgetRenderer {
 
     /** Finished fraction of the pop-up animation, 0 hidden and 1 fully shown. */
     private static float shown;
+    /** The same for the lyrics, which have their own display mode. */
+    private static float lyricsShown;
     private static float dim = 1f;
     private static float popup = 1f;
     private static long lastFrameNanos;
@@ -67,6 +73,16 @@ public final class WidgetRenderer {
     private static Theme theme = Theme.DEFAULT;
     private static float replay = 1f;
     private static Track sample;
+    private static Lyrics sampleLyrics;
+    /** Panel of the widget drawn last, in its own scale: x, y, width, height. The lyrics attach to it. */
+    private static final int[] panelBox = new int[4];
+    private static float panelScale = 1f;
+
+    private static final int LYRICS_PADDING = 5;
+    private static final int LYRICS_GAP = 4;
+    /** Distance from the bottom of the screen that clears the vanilla action bar text. */
+    private static final int LYRICS_BASE = 76;
+    private static final float LYRICS_SLIDE_MS = 250f;
 
     private WidgetRenderer() {
     }
@@ -83,19 +99,39 @@ public final class WidgetRenderer {
         float delta = frameDelta(now);
 
         Track track = currentTrack(config, now);
-        boolean wanted = config.enabled && shouldShow(config, track, now);
-        if (!config.animations) shown = wanted ? 1f : 0f;
-        else {
-            float step = delta / Math.max(0.05f, config.animationTime);
-            shown = wanted ? Math.min(1f, shown + step) : Math.max(0f, shown - step);
-        }
+        shown = animate(config, shown, config.enabled && shouldShow(config, config.displayMode, track, now), delta);
+        lyricsShown = animate(config, lyricsShown,
+                config.enabled && config.lyrics && shouldShow(config, config.lyricsDisplay, track, now), delta);
         float wantedDim = track != null && !track.playing && config.dimPaused ? PAUSED_ALPHA : 1f;
         dim = config.animations ? dim + (wantedDim - dim) * Math.min(1f, delta * 5f) : wantedDim;
-        if (shown <= 0f || track == null) return;
+        if (track == null || (shown <= 0f && lyricsShown <= 0f)) return;
 
         updateTheme(config, track, delta);
-        popup = ease(shown);
-        draw(canvas, config, track, config.popupStyle == PopupStyle.SLIDE ? dim : dim * popup, now);
+        if (shown > 0f) drawWidget(canvas, config, track, popUp(config, shown), now);
+        if (lyricsShown <= 0f) return;
+        float alpha = dim * ease(lyricsShown);
+        if (config.lyricsPlace == LyricsPlace.HOTBAR) {
+            drawSubtitles(canvas, config, track, alpha);
+            return;
+        }
+        // The widget is away or still moving: measure where it would be, so the lyrics keep their own place
+        if (shown != lyricsShown) {
+            drawWidget(Canvas.measure(canvas.screenWidth(), canvas.screenHeight()), config, track,
+                    popUp(config, lyricsShown), now);
+        }
+        drawAttachedLyrics(canvas, config, track, alpha);
+    }
+
+    private static float animate(HudConfig config, float value, boolean wanted, float delta) {
+        if (!config.animations) return wanted ? 1f : 0f;
+        float step = delta / Math.max(0.05f, config.animationTime);
+        return wanted ? Math.min(1f, value + step) : Math.max(0f, value - step);
+    }
+
+    /** Sets the pop-up to this point of the animation and returns the opacity that goes with it. */
+    private static float popUp(HudConfig config, float progress) {
+        popup = ease(progress);
+        return config.popupStyle == PopupStyle.SLIDE ? dim : dim * popup;
     }
 
     private static float frameDelta(long now) {
@@ -133,7 +169,13 @@ public final class WidgetRenderer {
         theme = config.animations ? theme.towards(target, Math.min(1f, delta * 5f)) : target;
     }
 
+    /** The widget and the lyrics next to it, for the settings screens. */
     private static void draw(Canvas canvas, HudConfig config, Track track, float alpha, long now) {
+        drawWidget(canvas, config, track, alpha, now);
+        if (config.lyrics && config.lyricsPlace == LyricsPlace.WIDGET) drawAttachedLyrics(canvas, config, track, alpha);
+    }
+
+    private static void drawWidget(Canvas canvas, HudConfig config, Track track, float alpha, long now) {
         applyColors(config.layout.themed() ? theme : Theme.DEFAULT, config.layout.themed());
         switch (config.layout) {
             case BAR -> drawBar(canvas, config, track, alpha, now);
@@ -206,6 +248,11 @@ public final class WidgetRenderer {
         Track track = previewTrack(config, now);
         updateTheme(config, track, delta);
 
+        boolean subtitles = config.lyrics && config.lyricsPlace == LyricsPlace.HOTBAR;
+        float lyricsFit = Math.min(config.lyricsScale, (width - 8f) / config.lyricsWidth);
+        // Subtitles get the bottom of the area, the widget the rest
+        if (subtitles) height -= Math.round(lyricsHeight(config) * lyricsFit) + LYRICS_GAP;
+
         int[] box = box(canvas.screenWidth(), canvas.screenHeight());
         int boxWidth = box[2] - box[0];
         int boxHeight = box[3] - box[1];
@@ -228,6 +275,10 @@ public final class WidgetRenderer {
         canvas.transform(centerX - (box[0] + boxWidth / 2f) * fit, centerY - (box[1] + boxHeight / 2f) * fit, fit);
         draw(canvas, config, track, alpha, now);
         canvas.pop();
+        if (subtitles) {
+            lyricsBlock(canvas, config, track, alpha, Math.round(x + (width - config.lyricsWidth * lyricsFit) / 2f),
+                    y + height, lyricsFit, 0.5f);
+        }
     }
 
     /** Draws the widget exactly where it sits in game, for the move-on-screen editor. */
@@ -239,14 +290,18 @@ public final class WidgetRenderer {
         updateTheme(config, track, delta);
         popup = 1f;
         draw(canvas, config, track, 1f, now);
+        if (config.lyrics && config.lyricsPlace == LyricsPlace.HOTBAR) drawSubtitles(canvas, config, track, 1f);
     }
 
-    private static boolean shouldShow(HudConfig config, Track track, long now) {
-        if (track == null) return false;
-        if (config.hideWithGui && Canvas.guiOpen()) return false;
-        if (config.hidePaused && !track.playing) return false;
-        if (config.hideIdle && pausedSince != 0 && now - pausedSince > config.idleMinutes * 60_000_000_000L) return false;
-        DisplayMode mode = config.displayMode;
+    /** Reasons to hide everything, whatever the display mode. */
+    private static boolean hidden(HudConfig config, Track track, long now) {
+        if (config.hideWithGui && Canvas.guiOpen()) return true;
+        if (config.hidePaused && !track.playing) return true;
+        return config.hideIdle && pausedSince != 0 && now - pausedSince > config.idleMinutes * 60_000_000_000L;
+    }
+
+    private static boolean shouldShow(HudConfig config, DisplayMode mode, Track track, long now) {
+        if (track == null || hidden(config, track, now)) return false;
         if (!mode.timed()) return true;
 
         long window = mode.seconds() * 1000L;
@@ -611,6 +666,8 @@ public final class WidgetRenderer {
         int base = (Canvas.statusBarsVisible() ? 69 : 55) - HOTBAR_DROP;
         int y = screenHeight - base - config.offsetY + Math.round((1f - alpha) * 4f);
 
+        rememberPanel(x, y, width + barsWidth, TEXT_HEIGHT, scale);
+
         int textAlpha = Math.round(255 * alpha);
         if (config.showWaveform) {
             equaliser(canvas, x, y + 4, track, alpha, now);
@@ -712,6 +769,130 @@ public final class WidgetRenderer {
         return color;
     }
 
+    // --- lyrics ----------------------------------------------------------------
+
+    private static int lyricsHeight(HudConfig config) {
+        return config.lyricsLines * LINE - (LINE - TEXT_HEIGHT) + LYRICS_PADDING * 2;
+    }
+
+    /** Lyrics on the inner side of the widget, lined up with the screen edge it sits at. */
+    private static void drawAttachedLyrics(Canvas canvas, HudConfig config, Track track, float alpha) {
+        boolean hotbar = config.layout == WidgetLayout.HOTBAR;
+        float align = hotbar ? 0.5f : config.corner.left() ? 0f : 1f;
+        boolean above = hotbar || !config.corner.top();
+        float x = panelBox[0] + (panelBox[2] - config.lyricsWidth * config.lyricsScale) * align;
+        float y = above ? panelBox[1] - LYRICS_GAP - lyricsHeight(config) * config.lyricsScale
+                : panelBox[1] + panelBox[3] + LYRICS_GAP;
+        canvas.push(panelScale);
+        lyricsBlock(canvas, config, track, alpha, Math.round(x), Math.round(y), config.lyricsScale, align);
+        canvas.pop();
+    }
+
+    /** Lyrics in the middle of the screen, clear of the action bar and the Above hotbar design. */
+    private static void drawSubtitles(Canvas canvas, HudConfig config, Track track, float alpha) {
+        int base = LYRICS_BASE;
+        if (config.layout == WidgetLayout.HOTBAR) {
+            base = Math.max(base, Math.round((69 - HOTBAR_DROP + LYRICS_GAP + config.offsetY) * config.scale));
+        }
+        int x = Math.round((canvas.screenWidth() - config.lyricsWidth * config.lyricsScale) / 2f);
+        int y = Math.round(canvas.screenHeight() - base - config.lyricsHeight - lyricsHeight(config) * config.lyricsScale);
+        lyricsBlock(canvas, config, track, alpha, x, y, config.lyricsScale, 0.5f);
+    }
+
+    /** The lines around the current one. Align runs from 0, left, to 1, right. */
+    private static void lyricsBlock(Canvas canvas, HudConfig config, Track track, float alpha,
+                                    int x, int y, float scale, float align) {
+        Lyrics lyrics = LyricsLookup.get(track);
+        // The settings screens always need something to show and to drag
+        if (lyrics == null && hudHidden) lyrics = sampleLyrics();
+        if (lyrics == null) return;
+
+        int width = config.lyricsWidth;
+        int height = lyricsHeight(config);
+        canvas.transform(x, y, scale);
+        if (canvas.measuring()) {
+            canvas.rect(0, 0, width, height, 0);
+            canvas.pop();
+            return;
+        }
+
+        boolean vanilla = config.layout == WidgetLayout.VANILLA;
+        applyColors(config.layout.themed() ? theme : Theme.DEFAULT, config.layout.themed());
+        if (config.lyricsBackground) {
+            if (vanilla) tooltipFrame(canvas, 4, 4, width - 8, height - 8, alpha);
+            else panel(canvas, config, 0, 0, width, height, alpha);
+        }
+
+        long position = track.currentProgressMs() + config.lyricsOffset;
+        int current = lyrics.indexAt(position);
+        long sung = position - lyrics.startMs(current);
+        // Lines move up into place when the next one starts
+        float slide = config.animations && current >= 0 ? 1f - ease(Math.min(1f, sung / LYRICS_SLIDE_MS)) : 0f;
+        int before = (config.lyricsLines - 1) / 2;
+        int room = width - LYRICS_PADDING * 2;
+        int fullAlpha = Math.round(255 * alpha);
+
+        canvas.clip(LYRICS_PADDING, LYRICS_PADDING - 1, width - LYRICS_PADDING, height - LYRICS_PADDING + 1);
+        for (int row = slide > 0f ? -1 : 0; row < config.lyricsLines; row++) {
+            int index = current - before + row;
+            String words = text(lyrics.text(index));
+            if (words.isEmpty()) continue;
+            boolean active = index == current;
+            boolean byWord = active && config.lyricsWords && lyrics.hasWords(index);
+            int word = byWord ? lyrics.wordAt(index, position) : -1;
+            String sungWords = byWord ? text(lyrics.textThrough(index, word)) : "";
+            int sungWidth = canvas.textWidth(sungWords);
+            int over = canvas.textWidth(words) - room;
+            float textX = LYRICS_PADDING - over * align;
+            if (over > 0) {
+                textX = LYRICS_PADDING;
+                if (byWord) {
+                    // Keeps the word being sung in the middle
+                    int from = word < 0 ? 0 : canvas.textWidth(text(lyrics.textThrough(index, word - 1)));
+                    float head = from + (sungWidth - from) * lyrics.wordProgress(index, word, position);
+                    textX -= Math.max(0f, Math.min(over, head - room / 2f));
+                } else if (active) {
+                    // Scrolls through the middle of the line's time, so both ends can be read
+                    float progress = (sung / (float) lyrics.lengthMs(index) - 0.15f) / 0.7f;
+                    textX -= over * Math.max(0f, Math.min(1f, progress));
+                } else {
+                    words = canvas.trim(words, room);
+                }
+            }
+            int bright = argb(vanilla ? VANILLA_WHITE : colorTitle, fullAlpha);
+            int dull = argb(vanilla ? VANILLA_GRAY : colorTime, fullAlpha);
+            canvas.transform(textX, LYRICS_PADDING + (row + slide) * LINE, 1f);
+            if (byWord) {
+                canvas.text(sungWords, 0, 0, bright, true);
+                canvas.text(words.substring(sungWords.length()), sungWidth, 0, dull, true);
+            } else {
+                canvas.text(words, 0, 0, active ? bright : dull, true);
+            }
+            canvas.pop();
+        }
+        canvas.endClip();
+        canvas.pop();
+    }
+
+    private static Lyrics sampleLyrics() {
+        if (sampleLyrics == null) {
+            String[] lines = {"Lyrics show up here", "in time with the song", "one line after another"};
+            StringBuilder file = new StringBuilder();
+            for (int start = 0; start < 3_600_000; start += 3000) {
+                String line = lines[start / 3000 % lines.length];
+                file.append("- text: ").append(line).append("\n  start_ms: ").append(start)
+                        .append("\n  end_ms: ").append(start + 3000).append("\n  words:\n");
+                int wordStart = start;
+                for (String word : line.split("(?<= )")) {
+                    file.append("  - text: '").append(word).append("'\n    start_ms: ").append(wordStart).append('\n');
+                    wordStart += 500;
+                }
+            }
+            sampleLyrics = Lyrics.parseWords(file.toString(), 3_600_000);
+        }
+        return sampleLyrics;
+    }
+
     // --- shared pieces ---------------------------------------------------------
 
     /** Works out the anchored position, applies the scale and returns the panel origin. */
@@ -736,7 +917,16 @@ public final class WidgetRenderer {
         }
 
         canvas.push(scale);
+        rememberPanel(x, y, width, height, scale);
         return new int[]{x, y};
+    }
+
+    private static void rememberPanel(int x, int y, int width, int height, float scale) {
+        panelBox[0] = x;
+        panelBox[1] = y;
+        panelBox[2] = width;
+        panelBox[3] = height;
+        panelScale = scale;
     }
 
     private static void panel(Canvas canvas, HudConfig config, int x, int y, int width, int height, float alpha) {

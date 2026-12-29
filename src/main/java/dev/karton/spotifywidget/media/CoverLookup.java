@@ -76,7 +76,7 @@ public final class CoverLookup {
     }
 
     /** Drops "- Remastered", "(feat. ...)" and similar tails that hurt matching. */
-    private static String simplify(String title) {
+    static String simplify(String title) {
         int dash = title.indexOf(" - ");
         if (dash > 0) title = title.substring(0, dash);
         int bracket = title.indexOf(" (");
@@ -114,7 +114,7 @@ public final class CoverLookup {
         return first.get("artworkUrl100").getAsString().replace("100x100bb", "512x512bb");
     }
 
-    private static String get(String url) throws Exception {
+    static String get(String url) throws Exception {
         HttpRequest request = HttpRequest.newBuilder(URI.create(url))
                 .header("User-Agent", "SpotifyWidget-Minecraft-Mod")
                 .timeout(Duration.ofSeconds(12))
@@ -124,7 +124,7 @@ public final class CoverLookup {
         return response.statusCode() == 200 ? response.body() : null;
     }
 
-    private static String encode(String value) {
+    static String encode(String value) {
         return URLEncoder.encode(value, StandardCharsets.UTF_8);
     }
 }

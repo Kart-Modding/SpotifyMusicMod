@@ -39,9 +39,9 @@ public final class HudConfig {
     /** Which of the widget designs to draw. */
     public WidgetLayout layout = WidgetLayout.CLASSIC;
     public DisplayMode displayMode = DisplayMode.ALWAYS;
-    /** Timed modes only: pop up when a track starts. */
+    /** Timed modes only, widget and lyrics: pop up when a track starts. */
     public boolean showOnSongStart = true;
-    /** Timed modes only: pop up again for the last seconds of a track. */
+    /** Timed modes only, widget and lyrics: pop up again for the last seconds of a track. */
     public boolean showOnSongEnd = true;
 
     public HudCorner corner = HudCorner.TOP_LEFT;
@@ -89,6 +89,24 @@ public final class HudConfig {
     public int scrollSpeed = 18;
     /** Seconds the text rests at each end of the scroll. */
     public float scrollHold = 1.5f;
+
+    /** Look up and show time-synced lyrics. Off by default: it sends each song name to LRCLIB. */
+    public boolean lyrics = false;
+    public LyricsPlace lyricsPlace = LyricsPlace.WIDGET;
+    /** How long the lyrics stay on screen, apart from the widget. Shares its song start and end triggers. */
+    public DisplayMode lyricsDisplay = DisplayMode.ALWAYS;
+    /** Light up each word as it is sung, on songs that have word timing. Off lights up the whole line. */
+    public boolean lyricsWords = true;
+    /** Lines shown at once, the current one in the middle. */
+    public int lyricsLines = 3;
+    /** Size next to the widget, or on its own above the hotbar. */
+    public float lyricsScale = 1.0f;
+    public int lyricsWidth = 200;
+    public boolean lyricsBackground = true;
+    /** Above hotbar only: how much further up the lyrics sit. */
+    public int lyricsHeight = 0;
+    /** Milliseconds the lyrics run ahead of the song, negative to delay them. */
+    public int lyricsOffset = 0;
 
     public static HudConfig get() {
         if (instance == null) instance = load();
@@ -163,6 +181,16 @@ public final class HudConfig {
             config.longText = Choice.byId(LongText.values(), string(json, "longText", config.longText.id()), config.longText);
             config.scrollSpeed = integer(json, "scrollSpeed", config.scrollSpeed);
             config.scrollHold = (float) number(json, "scrollHold", config.scrollHold);
+            config.lyrics = bool(json, "lyrics", config.lyrics);
+            config.lyricsPlace = Choice.byId(LyricsPlace.values(), string(json, "lyricsPlace", config.lyricsPlace.id()), config.lyricsPlace);
+            config.lyricsDisplay = DisplayMode.byId(string(json, "lyricsDisplay", config.lyricsDisplay.id()), config.lyricsDisplay);
+            config.lyricsWords = bool(json, "lyricsWords", config.lyricsWords);
+            config.lyricsLines = Math.max(1, Math.min(5, integer(json, "lyricsLines", config.lyricsLines)));
+            config.lyricsScale = Math.max(0.5f, Math.min(2f, (float) number(json, "lyricsScale", config.lyricsScale)));
+            config.lyricsWidth = Math.max(100, integer(json, "lyricsWidth", config.lyricsWidth));
+            config.lyricsBackground = bool(json, "lyricsBackground", config.lyricsBackground);
+            config.lyricsHeight = integer(json, "lyricsHeight", config.lyricsHeight);
+            config.lyricsOffset = integer(json, "lyricsOffset", config.lyricsOffset);
         } catch (Exception e) {
             SpotifyWidgetClient.LOGGER.warn("Could not read spotifywidget.json, using defaults", e);
         }
@@ -211,6 +239,16 @@ public final class HudConfig {
         json.addProperty("longText", longText.id());
         json.addProperty("scrollSpeed", scrollSpeed);
         json.addProperty("scrollHold", scrollHold);
+        json.addProperty("lyrics", lyrics);
+        json.addProperty("lyricsPlace", lyricsPlace.id());
+        json.addProperty("lyricsDisplay", lyricsDisplay.id());
+        json.addProperty("lyricsWords", lyricsWords);
+        json.addProperty("lyricsLines", lyricsLines);
+        json.addProperty("lyricsScale", lyricsScale);
+        json.addProperty("lyricsWidth", lyricsWidth);
+        json.addProperty("lyricsBackground", lyricsBackground);
+        json.addProperty("lyricsHeight", lyricsHeight);
+        json.addProperty("lyricsOffset", lyricsOffset);
         try {
             Path path = path();
             Files.createDirectories(path.getParent());

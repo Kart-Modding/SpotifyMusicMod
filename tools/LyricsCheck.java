@@ -1,0 +1,74 @@
+import dev.karton.spotifywidget.media.Lyrics;
+
+import java.util.List;
+
+/**
+ * Self-check for the lyrics parser. From the project root:
+ * javac -d build/lyrics-check src/main/java/dev/karton/spotifywidget/media/Lyrics.java tools/LyricsCheck.java
+ * java -cp build/lyrics-check LyricsCheck
+ */
+public final class LyricsCheck {
+    public static void main(String[] args) {
+        Lyrics lyrics = Lyrics.parse("[ar:Someone]\n[00:10.50]first\r\n[00:12.123] <00:12.20>sec<00:12.90>ond\n"
+                + "[00:20.00]\n[00:30.00][00:05]twice\nno timestamp", 40_000);
+        same(-1, lyrics.indexAt(4_999));
+        same("\u266A", lyrics.text(-1));
+        same("", lyrics.text(-2));
+        same(0, lyrics.indexAt(5_000));
+        same("twice", lyrics.text(0));
+        same(10_500L, lyrics.startMs(1));
+        same("first", lyrics.text(1));
+        same(12_123L, lyrics.startMs(2));
+        same("second", lyrics.text(2));
+        same("\u266A", lyrics.text(3));
+        same("twice", lyrics.text(4));
+        same(4, lyrics.indexAt(99_000));
+        same("", lyrics.text(5));
+        same(1_623L, lyrics.lengthMs(1));
+        same(10_000L, lyrics.lengthMs(4));
+        same(true, Lyrics.parse("just words", 1000).isEmpty());
+
+        Lyrics album = Lyrics.parse("[00:01.00]a", 200_000);
+        Lyrics video = Lyrics.parse("[00:01.00]b", 263_000);
+        same(video, Lyrics.closest(List.of(album, video), 262_000));
+        same(null, Lyrics.closest(List.of(album, video), 230_000));
+
+        String file = "version: '1.0'\nlines:\n"
+                + "- text: 'I''ve been: \"here\"'\n  start_ms: 1000\n  end_ms: 3000\n  words:\n"
+                + "  - text: 'I''ve '\n    start_ms: 1100\n  - text: \"been: \"\n    start_ms: 1500\n    end_ms: 1900\n"
+                + "  - text: \"\\\"here\\\" \"\n    start_ms: 2000\n"
+                + "- text: call\n  start_ms: 9000\n  end_ms: 9500\n  words:\n  - text: call\n    start_ms: 9000\n"
+                + "plain: |\n  I've been here\n";
+        Lyrics words = Lyrics.parseWords(file, 200_000);
+        same("I've been: \"here\"", words.text(0));
+        same(-1, words.wordAt(0, 1_050));
+        same("", words.textThrough(0, -1));
+        same(1, words.wordAt(0, 1_999));
+        same("I've been: ", words.textThrough(0, 1));
+        same(2, words.wordAt(0, 8_000));
+        same(words.text(0), words.textThrough(0, 2));
+        same(0.5f, words.wordProgress(0, 2, 2_500));
+        // A long silence and the end of the song are breaks
+        same(3_000L, words.startMs(1));
+        same(false, words.hasWords(1));
+        same("call", words.text(2));
+        same("\u266A", words.text(3));
+        // Anything unexpected is left to the LRC text
+        same(null, Lyrics.parseWords(file.replace("- text: call\n  start", "- text: call\n    more\n  start"), 200_000));
+        same(null, Lyrics.parseWords(file.replace("\"been: ", "\"been\\t"), 200_000));
+        same(null, Lyrics.parseWords("lines: []", 200_000));
+        // Right-to-left lines light up whole
+        same(false, Lyrics.parseWords(file.replace("call", "\u05E9\u05DC\u05D5\u05DD"), 200_000).hasWords(2));
+
+        // Word timing wins unless the other version fits clearly better
+        same(words, Lyrics.closest(List.of(Lyrics.parse("[00:01.00]c", 200_900), words), 200_900));
+        same(album, Lyrics.closest(List.of(album, Lyrics.parseWords(file, 202_000)), 200_000));
+        System.out.println("ok");
+    }
+
+    private static void same(Object expected, Object actual) {
+        if (expected == null ? actual != null : !expected.equals(actual)) {
+            throw new AssertionError("expected " + expected + " but got " + actual);
+        }
+    }
+}

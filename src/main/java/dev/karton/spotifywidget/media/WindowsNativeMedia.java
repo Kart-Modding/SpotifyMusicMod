@@ -56,6 +56,9 @@ final class WindowsNativeMedia {
     // IGlobalSystemMediaTransportControlsSessionTimelineProperties
     private static final int TIMELINE_END_TIME = 7;
     private static final int TIMELINE_POSITION = 10;
+    private static final int TIMELINE_LAST_UPDATED = 11;
+    /** WinRT dates count from 1601, Java from 1970. */
+    private static final long WINRT_EPOCH_MILLIS = 11_644_473_600_000L;
     // IGlobalSystemMediaTransportControlsSessionPlaybackInfo
     private static final int PLAYBACK_STATUS = 7;
     // IAsyncOperation<T>
@@ -143,6 +146,8 @@ final class WindowsNativeMedia {
                 json.addProperty("album", callForString(props, PROPS_ALBUM));
                 json.addProperty("status", playbackStatus(callForInt(playback, PLAYBACK_STATUS)));
                 json.addProperty("position", callForTimeSpanMillis(timeline, TIMELINE_POSITION));
+                json.addProperty("age", System.currentTimeMillis()
+                        - (callForTimeSpanMillis(timeline, TIMELINE_LAST_UPDATED) - WINRT_EPOCH_MILLIS));
                 json.addProperty("duration", callForTimeSpanMillis(timeline, TIMELINE_END_TIME));
                 return json;
             } catch (Exception e) {

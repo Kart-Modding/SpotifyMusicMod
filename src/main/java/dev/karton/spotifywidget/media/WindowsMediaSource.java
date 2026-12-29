@@ -34,6 +34,8 @@ public final class WindowsMediaSource implements MediaSource {
     private Thread readerThread;
 
     private String lastKey = "";
+    /** Spotify refreshes its timeline every 5 seconds; anything much older is not worth trusting. */
+    private static final long MAX_POSITION_AGE_MS = 10_000;
     private long lastReportedPosition = -1;
     private boolean startedSpotifyOnly;
     private int startedInterval;
@@ -244,7 +246,11 @@ public final class WindowsMediaSource implements MediaSource {
             return;
         }
         lastReportedPosition = position;
-        track.set(new Track(key, title, artist, key, duration, position, playing, System.nanoTime()));
+        // A new position is already as old as the time since Windows received it, up to a whole poll.
+        // An unchanged one (resumed after a pause) dates from before the pause, so its age means nothing.
+        long age = number(json, "age");
+        if (!positionMoved || age < 0 || age > MAX_POSITION_AGE_MS) age = 0;
+        track.set(new Track(key, title, artist, key, duration, position, playing, System.nanoTime() - age * 1_000_000L));
         status.set(playing
                 ? "Playing" + (app.toLowerCase(Locale.ROOT).contains("spotify") ? " on Spotify" : "")
                 : "Paused");

@@ -29,8 +29,9 @@
 - **Windows, Linux and macOS.** On macOS, allow Minecraft to control Spotify when asked (*System Settings → Privacy & Security → Automation*).
 - The Spotify desktop app must be running. Set Player to *Any player* to also show browsers, VLC and more.
 - Album art is looked up by artist and title on Deezer or iTunes. On Linux and macOS, Spotify provides the cover directly.
+- Lyrics are off by default. Turn on *Show lyrics* in the settings to look up time-synced lyrics by artist and title on LRCLIB.
 
-**Jar suffix:** `+1.21.1` `+1.21.3` `+1.21.4` `+1.21.5` `+1.21.8` `+1.21.10` `+1.21.11` `+26.1.2` `+26.2` `+26.3` `+26.4` (26.4: Fabric/Quilt only for now)
+**Jar suffix:** `+1.21.1` `+1.21.3` `+1.21.4` `+1.21.5` `+1.21.8` `+1.21.10` `+1.21.11` `+26.1.2` `+26.2` `+26.3` `+26.4.1`
 
 Also available on [CurseForge](https://www.curseforge.com/minecraft/mc-mods/spoty-widget). Source code on [GitHub](https://github.com/Kart-Modding/SpotifyMusicMod).
 

@@ -39,8 +39,7 @@ stonecutter {
         group("26.1.x", "26.1.2")
         group("26.2.x", "26.2")
         group("26.3.x", "26.3")
-        // NeoForge and Forge have no 26.4 release yet
-        group("26.4.x", "26.4", loaders = listOf("fabric"))
+        group("26.4.x", "26.4.1")
         vcsVersion = "26.3.x-fabric"
     }
 }

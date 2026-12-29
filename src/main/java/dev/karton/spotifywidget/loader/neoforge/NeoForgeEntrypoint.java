@@ -11,6 +11,9 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
+//? if >=26.4 {
+/*import net.neoforged.neoforge.client.event.RegisterHudLayersEvent;
+*///?} else
 import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
@@ -28,9 +31,15 @@ public class NeoForgeEntrypoint {
             event.registerCategory(Keys.CATEGORY);
             for (KeyMapping mapping : Keys.all()) event.register(mapping);
         });
+        //? if >=26.4 {
+        /*modBus.addListener((RegisterHudLayersEvent event) -> event.registerAboveAll(
+                Identifier.fromNamespaceAndPath(SpotifyWidgetClient.MOD_ID, "now_playing"),
+                context -> SpotifyWidgetClient.render(new Canvas(context))));
+        *///?} else {
         modBus.addListener((RegisterGuiLayersEvent event) -> event.registerAboveAll(
                 Identifier.fromNamespaceAndPath(SpotifyWidgetClient.MOD_ID, "now_playing"),
                 (context, tickCounter) -> SpotifyWidgetClient.render(new Canvas(context))));
+        //?}
 
         NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post event) -> SpotifyWidgetClient.tick());
         NeoForge.EVENT_BUS.addListener((GameShuttingDownEvent event) -> SpotifyWidgetClient.shutdown());

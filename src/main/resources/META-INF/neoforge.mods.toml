@@ -9,6 +9,8 @@ displayName = "${name}"
 authors = "${author}"
 description = '''${description}'''
 logoFile = "assets/spotifywidget/icon.png"
+# Mod list icon since NeoForge 26.4, which warns in dev runs when only logoFile is set
+iconFile = "assets/spotifywidget/icon.png"
 
 [[mixins]]
 config = "spotifywidget.mixins.json"
