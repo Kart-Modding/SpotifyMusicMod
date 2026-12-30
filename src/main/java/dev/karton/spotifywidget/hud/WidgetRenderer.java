@@ -5,6 +5,7 @@ import dev.karton.spotifywidget.config.DisplayMode;
 import dev.karton.spotifywidget.config.HudConfig;
 import dev.karton.spotifywidget.config.HudCorner;
 import dev.karton.spotifywidget.config.LongText;
+import dev.karton.spotifywidget.config.LyricsAppear;
 import dev.karton.spotifywidget.config.PopupStyle;
 import dev.karton.spotifywidget.config.TextCase;
 import dev.karton.spotifywidget.config.ThemeMode;
@@ -86,7 +87,7 @@ public final class WidgetRenderer {
     private static final int LYRICS_GAP = 4;
     /** Distance from the bottom of the screen that clears the vanilla action bar text. */
     private static final int LYRICS_BASE = 76;
-    private static final float LYRICS_SLIDE_MS = 250f;
+    private static final float LYRICS_MOVE_MS = 250f;
 
     private WidgetRenderer() {
     }
@@ -813,8 +814,11 @@ public final class WidgetRenderer {
         int current = lyrics.indexAt(position);
         long sung = position - lyrics.startMs(current);
         // Lines move up into place when the next one starts
-        float slide = config.animations && current >= 0 ? 1f - ease(Math.min(1f, sung / LYRICS_SLIDE_MS)) : 0f;
-        int before = (config.lyricsLines - 1) / 2;
+        float slide = current >= 0 ? 1f - lyricsMove(config, sung) : 0f;
+        boolean ahead = config.lyricsAppear == LyricsAppear.AHEAD;
+        boolean appearByWord = config.lyricsAppear == LyricsAppear.WORD;
+        // With the next lines hidden, the current one goes last so no room is left empty below it
+        int before = ahead ? (config.lyricsLines - 1) / 2 : config.lyricsLines - 1;
         int room = width - LYRICS_PADDING * 2;
         int fullAlpha = Math.round(255 * alpha);
 
@@ -824,7 +828,8 @@ public final class WidgetRenderer {
             String words = text(lyrics.text(index));
             if (words.isEmpty()) continue;
             boolean active = index == current;
-            boolean byWord = active && config.lyricsWords && lyrics.hasWords(index);
+            boolean leaving = slide > 0f && index == current - 1;
+            boolean byWord = (active || leaving) && (config.lyricsWords || appearByWord) && lyrics.hasWords(index);
             int word = byWord ? lyrics.wordAt(index, position) : -1;
             String sungWords = byWord ? text(lyrics.textThrough(index, word)) : "";
             int sungWidth = canvas.textWidth(sungWords);
@@ -832,7 +837,10 @@ public final class WidgetRenderer {
             float textX = LYRICS_PADDING - over * align;
             if (over > 0) {
                 textX = LYRICS_PADDING;
-                if (byWord) {
+                if (leaving) {
+                    // Back to the start of the line, where it is cut off once it has moved up
+                    textX -= over * slide;
+                } else if (byWord) {
                     // Keeps the word being sung in the middle
                     int from = word < 0 ? 0 : canvas.textWidth(text(lyrics.textThrough(index, word - 1)));
                     float head = from + (sungWidth - from) * lyrics.wordProgress(index, word, position);
@@ -847,17 +855,34 @@ public final class WidgetRenderer {
             }
             int bright = argb(vanilla ? VANILLA_WHITE : colorTitle, fullAlpha);
             int dull = argb(vanilla ? VANILLA_GRAY : colorTime, fullAlpha);
+            float lit = active ? 1f - slide : leaving ? slide : 0f;
+            // Lines fade in at the bottom and out at the top. Words that appear one by one do that themselves
+            float shown = row < 0 ? slide : row == config.lyricsLines - 1 && !(byWord && appearByWord) ? 1f - slide : 1f;
             canvas.transform(textX, LYRICS_PADDING + (row + slide) * LINE, 1f);
             if (byWord) {
-                canvas.text(sungWords, 0, 0, bright, true);
-                canvas.text(words.substring(sungWords.length()), sungWidth, 0, dull, true);
+                int from = 0;
+                for (int i = 0; i < lyrics.wordCount(index); i++) {
+                    int to = text(lyrics.textThrough(index, i)).length();
+                    float wordLit = lyricsMove(config, position - lyrics.wordStartMs(index, i));
+                    float wordShown = appearByWord ? Math.max(wordLit, active ? 0f : 1f - slide) : 1f;
+                    int color = lerpColor(dull, bright, active ? wordLit : wordLit * slide);
+                    canvas.text(words.substring(from, to), canvas.textWidth(words.substring(0, from)), 0,
+                            scaleAlpha(color, shown * wordShown), true);
+                    from = to;
+                }
             } else {
-                canvas.text(words, 0, 0, active ? bright : dull, true);
+                canvas.text(words, 0, 0, scaleAlpha(lerpColor(dull, bright, lit), shown), true);
             }
             canvas.pop();
         }
         canvas.endClip();
         canvas.pop();
+    }
+
+    /** How far a line or word that started this long ago is with moving or fading in, 0 to 1. */
+    private static float lyricsMove(HudConfig config, long sinceMs) {
+        if (sinceMs < 0) return 0f;
+        return config.animations ? ease(Math.min(1f, sinceMs / LYRICS_MOVE_MS)) : 1f;
     }
 
     private static Lyrics sampleLyrics() {

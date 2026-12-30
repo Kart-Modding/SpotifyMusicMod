@@ -276,7 +276,7 @@ public class ConfigScreen extends Screen {
                 .when(() -> config.hideIdle, "Needs Hide when idle."));
 
         all.add(section("Animation"));
-        all.add(toggle("Animations", "Turns all widget animations on or off.", () -> config.animations, v -> config.animations = v, defaults.animations));
+        all.add(toggle("Animations", "Turns all widget and lyrics animations on or off.", () -> config.animations, v -> config.animations = v, defaults.animations));
         all.add(choice("Pop-up style", "How the widget appears.", PopupStyle.values(),
                 () -> config.popupStyle, v -> config.popupStyle = v, defaults.popupStyle)
                 .when(() -> config.animations, "Needs Animations."));
@@ -306,8 +306,11 @@ public class ConfigScreen extends Screen {
                 .when(() -> config.lyrics && config.layout != WidgetLayout.HOTBAR, "Needs Show lyrics and a design with a card."));
         all.add(choice("Lyrics display", "How long the lyrics stay while a song plays. If the song info hides first, they take its place.", DisplayMode.values(),
                 () -> config.lyricsDisplay, v -> config.lyricsDisplay = v, defaults.lyricsDisplay).when(lyrics, lyricsWhy));
+        all.add(choice("Lyrics appear", "Show the next lines early, or show each line or word only once it is sung. Songs without word timing go line by line.",
+                LyricsAppear.values(), () -> config.lyricsAppear, v -> config.lyricsAppear = v, defaults.lyricsAppear).when(lyrics, lyricsWhy));
         all.add(toggle("Word by word", "Lights up each word as it is sung. Songs without word timing light up line by line.",
-                () -> config.lyricsWords, v -> config.lyricsWords = v, defaults.lyricsWords).when(lyrics, lyricsWhy));
+                () -> config.lyricsWords, v -> config.lyricsWords = v, defaults.lyricsWords)
+                .when(() -> config.lyrics && config.lyricsAppear != LyricsAppear.WORD, "Needs Show lyrics, and Lyrics appear not set to Per word."));
         all.add(toggle("Transliterate", "Spells Japanese, Korean, Chinese, Russian and more with Latin letters.",
                 () -> config.lyricsLatin, v -> config.lyricsLatin = v, defaults.lyricsLatin).when(lyrics, lyricsWhy));
         all.add(slider("Lines", "How many lines to show at once.", 1, 5, 1,

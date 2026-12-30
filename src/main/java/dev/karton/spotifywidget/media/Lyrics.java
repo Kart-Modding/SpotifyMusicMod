@@ -185,6 +185,14 @@ public final class Lyrics {
         return index >= 0 && index < lines.size() && !lines.get(index).words.isEmpty();
     }
 
+    public int wordCount(int index) {
+        return lines.get(index).words.size();
+    }
+
+    public long wordStartMs(int index, int word) {
+        return lines.get(index).words.get(word).startMs;
+    }
+
     /** Word of a line being sung at this position, -1 before the first one. */
     public int wordAt(int index, long positionMs) {
         List<Word> words = lines.get(index).words;
