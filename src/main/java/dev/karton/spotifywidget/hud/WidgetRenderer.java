@@ -5,7 +5,6 @@ import dev.karton.spotifywidget.config.DisplayMode;
 import dev.karton.spotifywidget.config.HudConfig;
 import dev.karton.spotifywidget.config.HudCorner;
 import dev.karton.spotifywidget.config.LongText;
-import dev.karton.spotifywidget.config.LyricsPlace;
 import dev.karton.spotifywidget.config.PopupStyle;
 import dev.karton.spotifywidget.config.TextCase;
 import dev.karton.spotifywidget.config.ThemeMode;
@@ -74,10 +73,15 @@ public final class WidgetRenderer {
     private static float replay = 1f;
     private static Track sample;
     private static Lyrics sampleLyrics;
-    /** Panel of the widget drawn last, in its own scale: x, y, width, height. The lyrics attach to it. */
-    private static final int[] panelBox = new int[4];
-    private static float panelScale = 1f;
+    /** How much of the card the song info takes up: 1 all of it, 0 folded away with only the lyrics left. */
+    private static float infoPart = 1f;
+    /** The same for the lyrics below it. */
+    private static float lyricsPart;
+    /** The whole card as placed by begin(), song info and lyrics together: x, y, width, height. */
+    private static final int[] card = new int[4];
 
+    /** Height of the progress bar on the bottom edge of the compact design. */
+    private static final int EDGE_BAR = 2;
     private static final int LYRICS_PADDING = 5;
     private static final int LYRICS_GAP = 4;
     /** Distance from the bottom of the screen that clears the vanilla action bar text. */
@@ -100,26 +104,23 @@ public final class WidgetRenderer {
 
         Track track = currentTrack(config, now);
         shown = animate(config, shown, config.enabled && shouldShow(config, config.displayMode, track, now), delta);
-        lyricsShown = animate(config, lyricsShown,
-                config.enabled && config.lyrics && shouldShow(config, config.lyricsDisplay, track, now), delta);
+        boolean wantLyrics = config.enabled && config.lyrics && shouldShow(config, config.lyricsDisplay, track, now)
+                && track.playing && LyricsLookup.get(track) != null;
+        lyricsShown = animate(config, lyricsShown, wantLyrics, delta);
         float wantedDim = track != null && !track.playing && config.dimPaused ? PAUSED_ALPHA : 1f;
         dim = config.animations ? dim + (wantedDim - dim) * Math.min(1f, delta * 5f) : wantedDim;
         if (track == null || (shown <= 0f && lyricsShown <= 0f)) return;
 
         updateTheme(config, track, delta);
-        if (shown > 0f) drawWidget(canvas, config, track, popUp(config, shown), now);
-        if (lyricsShown <= 0f) return;
-        float alpha = dim * ease(lyricsShown);
-        if (config.lyricsPlace == LyricsPlace.HOTBAR) {
-            drawSubtitles(canvas, config, track, alpha);
-            return;
+        boolean inCard = config.lyricsInCard();
+        // The card pops up for whichever part comes first and stays for whichever leaves last
+        float progress = inCard ? Math.max(shown, lyricsShown) : shown;
+        if (progress > 0f) {
+            infoPart = ease(shown / progress);
+            lyricsPart = inCard ? ease(lyricsShown / progress) : 0f;
+            drawWidget(canvas, config, track, popUp(config, progress), now);
         }
-        // The widget is away or still moving: measure where it would be, so the lyrics keep their own place
-        if (shown != lyricsShown) {
-            drawWidget(Canvas.measure(canvas.screenWidth(), canvas.screenHeight()), config, track,
-                    popUp(config, lyricsShown), now);
-        }
-        drawAttachedLyrics(canvas, config, track, alpha);
+        if (!inCard && lyricsShown > 0f) drawSubtitles(canvas, config, track, dim * ease(lyricsShown));
     }
 
     private static float animate(HudConfig config, float value, boolean wanted, float delta) {
@@ -169,10 +170,11 @@ public final class WidgetRenderer {
         theme = config.animations ? theme.towards(target, Math.min(1f, delta * 5f)) : target;
     }
 
-    /** The widget and the lyrics next to it, for the settings screens. */
-    private static void draw(Canvas canvas, HudConfig config, Track track, float alpha, long now) {
-        drawWidget(canvas, config, track, alpha, now);
-        if (config.lyrics && config.lyricsPlace == LyricsPlace.WIDGET) drawAttachedLyrics(canvas, config, track, alpha);
+    /** Everything fully shown, for the settings screens. */
+    private static void settle(HudConfig config) {
+        popup = 1f;
+        infoPart = 1f;
+        lyricsPart = config.lyrics && config.lyricsInCard() ? 1f : 0f;
     }
 
     private static void drawWidget(Canvas canvas, HudConfig config, Track track, float alpha, long now) {
@@ -232,11 +234,9 @@ public final class WidgetRenderer {
     public static int[] box(int screenWidth, int screenHeight) {
         HudConfig config = HudConfig.get();
         long now = System.nanoTime();
-        float previous = popup;
-        popup = 1f;
+        settle(config);
         Canvas measure = Canvas.measure(screenWidth, screenHeight);
-        draw(measure, config, previewTrack(config, now), 1f, now);
-        popup = previous;
+        drawWidget(measure, config, previewTrack(config, now), 1f, now);
         return measure.bounds();
     }
 
@@ -248,7 +248,7 @@ public final class WidgetRenderer {
         Track track = previewTrack(config, now);
         updateTheme(config, track, delta);
 
-        boolean subtitles = config.lyrics && config.lyricsPlace == LyricsPlace.HOTBAR;
+        boolean subtitles = config.lyrics && !config.lyricsInCard();
         float lyricsFit = Math.min(config.lyricsScale, (width - 8f) / config.lyricsWidth);
         // Subtitles get the bottom of the area, the widget the rest
         if (subtitles) height -= Math.round(lyricsHeight(config) * lyricsFit) + LYRICS_GAP;
@@ -271,13 +271,13 @@ public final class WidgetRenderer {
         else if (config.popupStyle == PopupStyle.RISE) centerY += (1f - progress) * 10f;
         else if (config.popupStyle == PopupStyle.SCALE) fit *= 0.8f + 0.2f * progress;
 
-        popup = 1f;
+        settle(config);
         canvas.transform(centerX - (box[0] + boxWidth / 2f) * fit, centerY - (box[1] + boxHeight / 2f) * fit, fit);
-        draw(canvas, config, track, alpha, now);
+        drawWidget(canvas, config, track, alpha, now);
         canvas.pop();
         if (subtitles) {
             lyricsBlock(canvas, config, track, alpha, Math.round(x + (width - config.lyricsWidth * lyricsFit) / 2f),
-                    y + height, lyricsFit, 0.5f);
+                    y + height, config.lyricsWidth, lyricsFit, 0.5f);
         }
     }
 
@@ -288,9 +288,9 @@ public final class WidgetRenderer {
         float delta = frameDelta(now);
         Track track = previewTrack(config, now);
         updateTheme(config, track, delta);
-        popup = 1f;
-        draw(canvas, config, track, 1f, now);
-        if (config.lyrics && config.lyricsPlace == LyricsPlace.HOTBAR) drawSubtitles(canvas, config, track, 1f);
+        settle(config);
+        drawWidget(canvas, config, track, 1f, now);
+        if (config.lyrics && !config.lyricsInCard()) drawSubtitles(canvas, config, track, 1f);
     }
 
     /** Reasons to hide everything, whatever the display mode. */
@@ -333,11 +333,12 @@ public final class WidgetRenderer {
         if (config.showWaveform) width += BARS_WIDTH + GAP;
         int height = PADDING * 2 + COVER;
 
-        int[] origin = begin(canvas, config, width, height, alpha);
+        width = widen(config, width);
+        int[] origin = begin(canvas, config, width, height);
         int x = origin[0];
         int y = origin[1];
 
-        panel(canvas, config, x, y, width, height, alpha);
+        alpha = openCard(canvas, config, track, CORNER, alpha);
 
         int contentX = x + PADDING;
         if (config.showAlbumArt) contentX = cover(canvas, track, contentX, y + PADDING, COVER, alpha);
@@ -352,7 +353,7 @@ public final class WidgetRenderer {
         if (config.showWaveform) {
             equaliser(canvas, x + width - PADDING - BARS_WIDTH, y + height / 2, track, alpha, now);
         }
-        canvas.pop();
+        closeCard(canvas);
     }
 
     /** Album art and two lines of text, with a progress bar along the bottom edge. */
@@ -372,11 +373,12 @@ public final class WidgetRenderer {
         if (config.showWaveform) width += BARS_WIDTH + GAP;
         int height = PADDING * 2 + COVER;
 
-        int[] origin = begin(canvas, config, width, height, alpha);
+        width = widen(config, width);
+        int[] origin = begin(canvas, config, width, height);
         int x = origin[0];
         int y = origin[1];
 
-        panel(canvas, config, x, y, width, height, alpha);
+        alpha = openCard(canvas, config, track, CORNER, alpha);
 
         int contentX = x + PADDING;
         if (config.showAlbumArt) contentX = cover(canvas, track, contentX, y + PADDING, COVER, alpha);
@@ -395,7 +397,7 @@ public final class WidgetRenderer {
 
         progress(canvas, contentX, y + height - PADDING - 4,
                 x + width - PADDING - contentX, 4, track, alpha);
-        canvas.pop();
+        closeCard(canvas);
     }
 
     /** One slim row: the whole cover, title, artist, and a progress bar along the bottom edge. */
@@ -403,9 +405,7 @@ public final class WidgetRenderer {
         final int side = 6;
         final int pad = 3;
         final int height = 26;
-        final int barHeight = 2;
-        final int radius = 6;
-        final int art = height - barHeight - pad * 2;
+        final int art = height - EDGE_BAR - pad * 2;
         final String dot = "  ·  ";
 
         String title = text(track.title);
@@ -419,11 +419,12 @@ public final class WidgetRenderer {
         int textWidth = Math.min(natural, budget(config, chrome));
         int width = chrome + textWidth;
 
-        int[] origin = begin(canvas, config, width, height, alpha);
+        width = widen(config, width);
+        int[] origin = begin(canvas, config, width, height);
         int x = origin[0];
         int y = origin[1];
 
-        panel(canvas, config, x, y, width, height, radius, alpha);
+        alpha = openCard(canvas, config, track, 6, alpha);
 
         int contentX = x + side;
         if (config.showAlbumArt) {
@@ -436,14 +437,12 @@ public final class WidgetRenderer {
         int textY = y + 8;
         int titleColor = track.playing ? colorTitle : colorPaused;
         line(canvas, config, new String[]{title, separator, artist}, new int[]{titleColor, colorDot, colorArtist},
-                contentX, textY, textWidth, false, textAlpha, now);
+                contentX, textY, width - chrome, false, textAlpha, now);
         if (config.showTimestamps) {
             canvas.text(remaining, x + width - side - canvas.textWidth(remaining), textY,
                     argb(colorTime, textAlpha), true);
         }
-
-        edgeBar(canvas, x, y, width, height, barHeight, radius, track, alpha);
-        canvas.pop();
+        closeCard(canvas);
     }
 
     /** Progress bar along the whole bottom edge, cut to the widget shape so no gap is left. */
@@ -464,15 +463,15 @@ public final class WidgetRenderer {
     private static void drawCardLarge(Canvas canvas, HudConfig config, Track track, float alpha, long now) {
         final int band = 44;
         final int radius = 10;
-        int width = Math.max(100, Math.min(132, config.maxWidth));
+        int width = largeWidth(config);
         int height = config.showAlbumArt ? 86 : 42;
-        int[] origin = begin(canvas, config, width, height, alpha);
+        width = widen(config, width);
+        int[] origin = begin(canvas, config, width, height);
         int x = origin[0];
         int y = origin[1];
+        alpha = openCard(canvas, config, track, radius, alpha);
         int fullAlpha = Math.round(255 * alpha);
-        int panelAlpha = Math.round(255 * (config.backgroundOpacity / 100f) * alpha);
 
-        Shapes.fill(canvas, x, y, width, height, radius, argb(colorPanel, panelAlpha));
         int bodyY = y;
         if (config.showAlbumArt) {
             bodyY += band;
@@ -507,13 +506,12 @@ public final class WidgetRenderer {
         } else {
             progress(canvas, x + 10, barY, width - 20, 3, track, alpha);
         }
-        canvas.pop();
+        closeCard(canvas);
     }
 
     /** Cover, one line of text, and a progress bar under the text. */
     private static void drawCardCompact(Canvas canvas, HudConfig config, Track track, float alpha, long now) {
         final int height = 30;
-        final int radius = 8;
         final String dot = "  ·  ";
         String title = text(track.title);
         String artist = text(track.artist);
@@ -521,13 +519,13 @@ public final class WidgetRenderer {
         int chrome = 12 + (config.showAlbumArt ? 25 : 0) + 8;
         int natural = canvas.textWidth(title) + canvas.textWidth(separator) + canvas.textWidth(artist);
         int width = chrome + Math.max(100 - (config.showAlbumArt ? 0 : 25), Math.min(natural, budget(config, chrome)));
-        int[] origin = begin(canvas, config, width, height, alpha);
+        width = widen(config, width);
+        int[] origin = begin(canvas, config, width, height);
         int x = origin[0];
         int y = origin[1];
+        alpha = openCard(canvas, config, track, 8, alpha);
         int fullAlpha = Math.round(255 * alpha);
 
-        Shapes.fill(canvas, x, y, width, height, radius,
-                argb(colorPanel, Math.round(255 * (config.backgroundOpacity / 100f) * alpha)));
         grip(canvas, x + 6, y + 11, argb(colorBars, fullAlpha));
         int textX = x + 12;
         if (config.showAlbumArt) {
@@ -545,7 +543,7 @@ public final class WidgetRenderer {
         } else {
             progress(canvas, textX, y + 19, textWidth, 4, track, alpha);
         }
-        canvas.pop();
+        closeCard(canvas);
     }
 
     /** A slim pill: play state, one line of text and a small progress bar. */
@@ -558,19 +556,19 @@ public final class WidgetRenderer {
         int chrome = 15 + 49;
         int natural = canvas.textWidth(title) + canvas.textWidth(separator) + canvas.textWidth(artist);
         int width = chrome + Math.max(94, Math.min(natural, budget(config, chrome)));
-        int[] origin = begin(canvas, config, width, height, alpha);
+        width = widen(config, width);
+        int[] origin = begin(canvas, config, width, height);
         int x = origin[0];
         int y = origin[1];
+        alpha = openCard(canvas, config, track, 7, alpha);
         int fullAlpha = Math.round(255 * alpha);
 
-        Shapes.fill(canvas, x, y, width, height, 7,
-                argb(colorPanel, Math.round(255 * (config.backgroundOpacity / 100f) * alpha)));
         playState(canvas, x + 7, y + 4, track.playing, argb(colorTitle, fullAlpha));
         line(canvas, config, new String[]{title, separator, artist}, new int[]{colorTitle, colorBars, colorArtist},
                 x + 15, y + 3, width - chrome, false, fullAlpha, now);
         grip(canvas, x + width - 45, y + 4, argb(colorBars, fullAlpha));
         progress(canvas, x + width - 40, y + 6, 32, 2, track, alpha);
-        canvas.pop();
+        closeCard(canvas);
     }
 
     private static void grip(Canvas canvas, int x, int y, int color) {
@@ -666,8 +664,6 @@ public final class WidgetRenderer {
         int base = (Canvas.statusBarsVisible() ? 69 : 55) - HOTBAR_DROP;
         int y = screenHeight - base - config.offsetY + Math.round((1f - alpha) * 4f);
 
-        rememberPanel(x, y, width + barsWidth, TEXT_HEIGHT, scale);
-
         int textAlpha = Math.round(255 * alpha);
         if (config.showWaveform) {
             equaliser(canvas, x, y + 4, track, alpha, now);
@@ -709,11 +705,13 @@ public final class WidgetRenderer {
         int width = contentWidth + 8;
         int height = contentHeight + 8;
 
-        int[] origin = begin(canvas, config, width, height, alpha);
+        width = widen(config, width);
+        int[] origin = begin(canvas, config, width, height);
         int contentX = origin[0] + 4;
         int contentY = origin[1] + 4;
 
-        tooltipFrame(canvas, contentX, contentY, contentWidth, contentHeight, alpha);
+        contentWidth = width - 8;
+        alpha = openCard(canvas, config, track, 0, alpha);
 
         int textX = contentX;
         if (config.showAlbumArt) {
@@ -730,7 +728,7 @@ public final class WidgetRenderer {
         if (config.showWaveform) {
             equaliser(canvas, contentX + contentWidth - BARS_WIDTH, contentY + contentHeight / 2, track, alpha, now);
         }
-        canvas.pop();
+        closeCard(canvas);
     }
 
     /** Same geometry as {@code TooltipRenderUtil}, drawn with flat rows so it works on every version. */
@@ -775,39 +773,27 @@ public final class WidgetRenderer {
         return config.lyricsLines * LINE - (LINE - TEXT_HEIGHT) + LYRICS_PADDING * 2;
     }
 
-    /** Lyrics on the inner side of the widget, lined up with the screen edge it sits at. */
-    private static void drawAttachedLyrics(Canvas canvas, HudConfig config, Track track, float alpha) {
-        boolean hotbar = config.layout == WidgetLayout.HOTBAR;
-        float align = hotbar ? 0.5f : config.corner.left() ? 0f : 1f;
-        boolean above = hotbar || !config.corner.top();
-        float x = panelBox[0] + (panelBox[2] - config.lyricsWidth * config.lyricsScale) * align;
-        float y = above ? panelBox[1] - LYRICS_GAP - lyricsHeight(config) * config.lyricsScale
-                : panelBox[1] + panelBox[3] + LYRICS_GAP;
-        canvas.push(panelScale);
-        lyricsBlock(canvas, config, track, alpha, Math.round(x), Math.round(y), config.lyricsScale, align);
-        canvas.pop();
-    }
-
     /** Lyrics in the middle of the screen, clear of the action bar and the Above hotbar design. */
     private static void drawSubtitles(Canvas canvas, HudConfig config, Track track, float alpha) {
         int base = LYRICS_BASE;
+        int shift = 0;
         if (config.layout == WidgetLayout.HOTBAR) {
+            shift = Math.round(config.hotbarShift * config.scale);
             base = Math.max(base, Math.round((69 - HOTBAR_DROP + LYRICS_GAP + config.offsetY) * config.scale));
         }
-        int x = Math.round((canvas.screenWidth() - config.lyricsWidth * config.lyricsScale) / 2f);
+        int x = Math.round((canvas.screenWidth() - config.lyricsWidth * config.lyricsScale) / 2f) + shift;
         int y = Math.round(canvas.screenHeight() - base - config.lyricsHeight - lyricsHeight(config) * config.lyricsScale);
-        lyricsBlock(canvas, config, track, alpha, x, y, config.lyricsScale, 0.5f);
+        lyricsBlock(canvas, config, track, alpha, x, y, config.lyricsWidth, config.lyricsScale, 0.5f);
     }
 
     /** The lines around the current one. Align runs from 0, left, to 1, right. */
     private static void lyricsBlock(Canvas canvas, HudConfig config, Track track, float alpha,
-                                    int x, int y, float scale, float align) {
+                                    int x, int y, int width, float scale, float align) {
         Lyrics lyrics = LyricsLookup.get(track);
         // The settings screens always need something to show and to drag
         if (lyrics == null && hudHidden) lyrics = sampleLyrics();
         if (lyrics == null) return;
 
-        int width = config.lyricsWidth;
         int height = lyricsHeight(config);
         canvas.transform(x, y, scale);
         if (canvas.measuring()) {
@@ -818,7 +804,7 @@ public final class WidgetRenderer {
 
         boolean vanilla = config.layout == WidgetLayout.VANILLA;
         applyColors(config.layout.themed() ? theme : Theme.DEFAULT, config.layout.themed());
-        if (config.lyricsBackground) {
+        if (config.lyricsBackground && !config.lyricsInCard()) {
             if (vanilla) tooltipFrame(canvas, 4, 4, width - 8, height - 8, alpha);
             else panel(canvas, config, 0, 0, width, height, alpha);
         }
@@ -895,8 +881,71 @@ public final class WidgetRenderer {
 
     // --- shared pieces ---------------------------------------------------------
 
-    /** Works out the anchored position, applies the scale and returns the panel origin. */
-    private static int[] begin(Canvas canvas, HudConfig config, int width, int height, float alpha) {
+    private static int largeWidth(HudConfig config) {
+        return Math.max(100, Math.min(132, config.maxWidth));
+    }
+
+    /** Width of the card when only the lyrics are left. The large card keeps its shape, for the banner. */
+    private static int lyricsCardWidth(HudConfig config) {
+        return config.layout == WidgetLayout.CARD_LARGE ? largeWidth(config)
+                : Math.round(config.lyricsWidth * config.lyricsScale);
+    }
+
+    /** Width of the song info, stretched to make room for the lyrics below it. */
+    private static int widen(HudConfig config, int width) {
+        return width + Math.round(Math.max(0, lyricsCardWidth(config) - width) * lyricsPart);
+    }
+
+    /**
+     * Draws the background and the lyrics of the card placed by begin(), and returns the opacity for
+     * the song info. While that folds away it is cut off at the edge of what is left of it.
+     */
+    private static float openCard(Canvas canvas, HudConfig config, Track track, int radius, float alpha) {
+        int x = card[0];
+        int y = card[1];
+        int width = card[2];
+        int height = card[3];
+        if (config.layout == WidgetLayout.VANILLA) {
+            tooltipFrame(canvas, x + 4, y + 4, width - 8, height - 8, alpha);
+        } else if (config.layout.card()) {
+            Shapes.fill(canvas, x, y, width, height, radius,
+                    argb(colorPanel, Math.round(255 * (config.backgroundOpacity / 100f) * alpha)));
+        } else {
+            panel(canvas, config, x, y, width, height, radius, alpha);
+        }
+        if (config.layout == WidgetLayout.COMPACT) {
+            edgeBar(canvas, x, y, width, height, EDGE_BAR, radius, track, alpha * infoPart);
+        }
+
+        int infoBottom = y + height - lyricsRoom(config);
+        if (lyricsPart > 0f) {
+            canvas.clip(x, infoBottom, x + width, y + height);
+            lyricsBlock(canvas, config, track, alpha * lyricsPart, x, infoBottom, Math.round(width / config.lyricsScale),
+                    config.lyricsScale, config.layout == WidgetLayout.CARD_LARGE ? 0.5f : 0f);
+            canvas.endClip();
+        }
+        if (infoPart < 1f) canvas.clip(x, y, x + width, infoBottom);
+        return alpha * infoPart;
+    }
+
+    private static void closeCard(Canvas canvas) {
+        if (infoPart < 1f) canvas.endClip();
+        canvas.pop();
+    }
+
+    private static int lyricsRoom(HudConfig config) {
+        return Math.round(lyricsHeight(config) * config.lyricsScale * lyricsPart);
+    }
+
+    /**
+     * Anchors the card for song info of this size, applies the scale and returns where the song info
+     * starts. That is above the card while it folds away.
+     */
+    private static int[] begin(Canvas canvas, HudConfig config, int infoWidth, int infoHeight) {
+        int folded = infoHeight - Math.round(infoHeight * infoPart);
+        int lyricsWidth = lyricsCardWidth(config);
+        int width = lyricsWidth + Math.round((infoWidth - lyricsWidth) * infoPart);
+        int height = infoHeight - folded + lyricsRoom(config);
         float scale = Math.max(0.5f, Math.min(2.0f, config.scale));
         HudCorner corner = config.corner;
         int screenWidth = Math.round(canvas.screenWidth() / scale);
@@ -917,16 +966,11 @@ public final class WidgetRenderer {
         }
 
         canvas.push(scale);
-        rememberPanel(x, y, width, height, scale);
-        return new int[]{x, y};
-    }
-
-    private static void rememberPanel(int x, int y, int width, int height, float scale) {
-        panelBox[0] = x;
-        panelBox[1] = y;
-        panelBox[2] = width;
-        panelBox[3] = height;
-        panelScale = scale;
+        card[0] = x;
+        card[1] = y;
+        card[2] = width;
+        card[3] = height;
+        return new int[]{x, y - folded};
     }
 
     private static void panel(Canvas canvas, HudConfig config, int x, int y, int width, int height, float alpha) {

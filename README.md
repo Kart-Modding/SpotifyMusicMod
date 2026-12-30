@@ -123,12 +123,13 @@ hold Shift.
 | Case | As released | `UPPERCASE`, `lowercase`, `Capitalise` |
 | Long text | Scroll | Compact and cards: scroll or cut. Scroll speed and wait are adjustable |
 | Show lyrics | OFF | Lyrics in time with the song, from [LRCLIB](https://lrclib.net). Songs without synced lyrics show nothing |
-| Lyrics place | By the widget | `By the widget` or `Above hotbar` |
-| Lyrics display | Always on | `Always on`, `15 seconds`, `5 seconds`. Separate from the widget, so either can stay while the other hides |
+| Lyrics place | In the card | `In the card` or `Above hotbar`. The Above hotbar design always uses the second |
+| Lyrics display | Always on | `Always on`, `15 seconds`, `5 seconds`. Separate from the widget: if the song info hides first, the lyrics take its place. Hidden while paused |
 | Word by word | ON | Lights up each word as it is sung. Songs without word timing on LRCLIB light up line by line |
+| Transliterate | OFF | Spells lyrics in other alphabets with Latin letters, like `사랑해` as `saranghae`. Japanese readings come from the [IPADIC](https://github.com/taku910/mecab/tree/master/mecab-ipadic) dictionary and can be wrong for unusual ones |
 | Lines | 3 | 1 to 5 lines at once |
-| Lyrics size / width | 1.00x / 200 px | A line that does not fit scrolls while it is sung |
-| Lyrics panel | ON | Background behind the lyrics |
+| Lyrics size / width | 1.00x / 200 px | A line that does not fit scrolls while it is sung. Card large keeps its own width |
+| Lyrics panel | ON | Above hotbar: background behind the lyrics |
 | Lyrics height | 0 | Above hotbar: moves the lyrics further up |
 | Lyrics timing | 0 s | Shifts lyrics that come early or late by up to 3 seconds |
 | Jukebox in widget | ON | Show a playing record instead of the desktop player |

@@ -92,21 +92,29 @@ public final class HudConfig {
 
     /** Look up and show time-synced lyrics. Off by default: it sends each song name to LRCLIB. */
     public boolean lyrics = false;
-    public LyricsPlace lyricsPlace = LyricsPlace.WIDGET;
+    public LyricsPlace lyricsPlace = LyricsPlace.CARD;
     /** How long the lyrics stay on screen, apart from the widget. Shares its song start and end triggers. */
     public DisplayMode lyricsDisplay = DisplayMode.ALWAYS;
     /** Light up each word as it is sung, on songs that have word timing. Off lights up the whole line. */
     public boolean lyricsWords = true;
+    /** Spell lyrics in other alphabets with Latin letters. */
+    public boolean lyricsLatin = false;
     /** Lines shown at once, the current one in the middle. */
     public int lyricsLines = 3;
-    /** Size next to the widget, or on its own above the hotbar. */
+    /** Size in the card, or on its own above the hotbar. */
     public float lyricsScale = 1.0f;
     public int lyricsWidth = 200;
+    /** Above hotbar only: panel behind the lyrics. */
     public boolean lyricsBackground = true;
     /** Above hotbar only: how much further up the lyrics sit. */
     public int lyricsHeight = 0;
     /** Milliseconds the lyrics run ahead of the song, negative to delay them. */
     public int lyricsOffset = 0;
+
+    /** The Above hotbar design has no card, so its lyrics always sit above it. */
+    public boolean lyricsInCard() {
+        return lyricsPlace == LyricsPlace.CARD && layout != WidgetLayout.HOTBAR;
+    }
 
     public static HudConfig get() {
         if (instance == null) instance = load();
@@ -185,6 +193,7 @@ public final class HudConfig {
             config.lyricsPlace = Choice.byId(LyricsPlace.values(), string(json, "lyricsPlace", config.lyricsPlace.id()), config.lyricsPlace);
             config.lyricsDisplay = DisplayMode.byId(string(json, "lyricsDisplay", config.lyricsDisplay.id()), config.lyricsDisplay);
             config.lyricsWords = bool(json, "lyricsWords", config.lyricsWords);
+            config.lyricsLatin = bool(json, "lyricsLatin", config.lyricsLatin);
             config.lyricsLines = Math.max(1, Math.min(5, integer(json, "lyricsLines", config.lyricsLines)));
             config.lyricsScale = Math.max(0.5f, Math.min(2f, (float) number(json, "lyricsScale", config.lyricsScale)));
             config.lyricsWidth = Math.max(100, integer(json, "lyricsWidth", config.lyricsWidth));
@@ -243,6 +252,7 @@ public final class HudConfig {
         json.addProperty("lyricsPlace", lyricsPlace.id());
         json.addProperty("lyricsDisplay", lyricsDisplay.id());
         json.addProperty("lyricsWords", lyricsWords);
+        json.addProperty("lyricsLatin", lyricsLatin);
         json.addProperty("lyricsLines", lyricsLines);
         json.addProperty("lyricsScale", lyricsScale);
         json.addProperty("lyricsWidth", lyricsWidth);

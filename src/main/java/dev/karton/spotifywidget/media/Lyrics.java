@@ -4,8 +4,11 @@ import java.text.Bidi;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.function.Function;
+import java.util.function.UnaryOperator;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 /** Time-synced lyrics of one recording. No Minecraft classes here, so tools/LyricsCheck.java can test it. */
 public final class Lyrics {
@@ -101,6 +104,30 @@ public final class Lyrics {
         if (durationMs - lastEnd > BREAK_MS) lines.add(new Line(lastEnd, "", List.of()));
         lines.sort(Comparator.comparingLong(Line::startMs));
         return new Lyrics(durationMs, lines);
+    }
+
+    /** The same lyrics in another spelling, from a function that takes the whole text and returns one for each line. */
+    public Lyrics spelled(Function<String, UnaryOperator<String>> speller) {
+        UnaryOperator<String> spell = speller.apply(lines.stream().map(Line::text).collect(Collectors.joining("\n")));
+        List<Line> result = new ArrayList<>();
+        for (Line line : lines) {
+            String text = spell.apply(line.text);
+            if (text.equals(line.text)) {
+                result.add(line);
+                continue;
+            }
+            List<Word> words = new ArrayList<>();
+            int end = 0;
+            for (Word word : line.words) {
+                // Letters can join up across words, so a part may come out a little longer than in the whole line
+                int length = word.textEnd == line.text.length() ? text.length()
+                        : spell.apply(line.text.substring(0, word.textEnd)).length();
+                end = Math.max(end, Math.min(length, text.length()));
+                words.add(new Word(word.startMs, word.endMs, end));
+            }
+            result.add(new Line(line.startMs, text, words));
+        }
+        return new Lyrics(durationMs, result);
     }
 
     /** Value of a one-line YAML string, or null when it has escapes other than a quote or backslash. */

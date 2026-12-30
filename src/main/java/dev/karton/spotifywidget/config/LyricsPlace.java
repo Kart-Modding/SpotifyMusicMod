@@ -2,8 +2,8 @@ package dev.karton.spotifywidget.config;
 
 /** Where the lyrics are drawn. */
 public enum LyricsPlace implements Choice {
-    /** Under the widget, or over it when the widget sits at the bottom of the screen. */
-    WIDGET("widget", "By the widget"),
+    /** Below the song info, or alone in the card while the song info is hidden. */
+    CARD("card", "In the card"),
     /** Centred like subtitles. */
     HOTBAR("hotbar", "Above hotbar");
 

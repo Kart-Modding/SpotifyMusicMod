@@ -4,6 +4,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import dev.karton.spotifywidget.SpotifyWidgetClient;
+import dev.karton.spotifywidget.config.HudConfig;
 
 import java.io.IOException;
 import java.util.ArrayList;
@@ -26,6 +27,9 @@ public final class LyricsLookup {
         final String key;
         final long startedAt = System.nanoTime();
         volatile List<Lyrics> versions = List.of();
+        /** The same versions in Latin letters, once asked for. */
+        volatile List<Lyrics> latin = List.of();
+        volatile boolean spelling;
         volatile boolean failed;
 
         Request(String key) {
@@ -51,7 +55,23 @@ public final class LyricsLookup {
             WORKER.submit(() -> load(started, track));
         }
         // Matched here, not in the search: players can report the old length for a moment after a skip
-        return Lyrics.closest(request.versions, track.durationMs);
+        if (!HudConfig.get().lyricsLatin) return Lyrics.closest(request.versions, track.durationMs);
+        // Only when switched on, since the Japanese dictionary takes some memory
+        if (!request.spelling && !request.versions.isEmpty()) {
+            request.spelling = true;
+            Request found = request;
+            WORKER.submit(() -> spell(found));
+        }
+        return Lyrics.closest(request.latin, track.durationMs);
+    }
+
+    private static void spell(Request request) {
+        try {
+            request.latin = request.versions.stream().map(lyrics -> lyrics.spelled(Transliteration::forSong)).toList();
+        } catch (Exception | LinkageError e) {
+            request.latin = request.versions;
+            SpotifyWidgetClient.LOGGER.warn("Could not transliterate the lyrics", e);
+        }
     }
 
     private static void load(Request request, Track track) {
