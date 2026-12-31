@@ -315,8 +315,8 @@ public class ConfigScreen extends Screen {
                 () -> config.lyricsEstimate, v -> config.lyricsEstimate = v, defaults.lyricsEstimate)
                 .when(() -> config.lyrics && (config.lyricsWords || config.lyricsAppear == LyricsAppear.WORD),
                         "Needs Show lyrics, and Word by word or Lyrics appear set to Per word."));
-        all.add(toggle("Transliterate", "Spells Japanese, Korean, Chinese, Russian and more with Latin letters.",
-                () -> config.lyricsLatin, v -> config.lyricsLatin = v, defaults.lyricsLatin).when(lyrics, lyricsWhy));
+        all.add(choice("Transliterate", "Spells Japanese, Korean, Chinese, Russian and more with Latin letters, alone or next to the original. Raise Lyrics width to fit both.",
+                LyricsLatin.values(), () -> config.lyricsLatin, v -> config.lyricsLatin = v, defaults.lyricsLatin).when(lyrics, lyricsWhy));
         all.add(slider("Lines", "How many lines to show at once.", 1, 5, 1,
                 () -> config.lyricsLines, v -> config.lyricsLines = (int) v, v -> String.valueOf((int) v), defaults.lyricsLines).when(lyrics, lyricsWhy));
         all.add(slider("Lyrics size", "Size of the lyrics.", 0.5, 2, 0.05,

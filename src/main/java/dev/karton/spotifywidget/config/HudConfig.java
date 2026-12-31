@@ -100,8 +100,8 @@ public final class HudConfig {
     public boolean lyricsWords = true;
     /** Guess when each word is sung on songs or lines without word timing. */
     public boolean lyricsEstimate = false;
-    /** Spell lyrics in other alphabets with Latin letters. */
-    public boolean lyricsLatin = false;
+    /** Spell lyrics in other alphabets with Latin letters, alone or together with the original. */
+    public LyricsLatin lyricsLatin = LyricsLatin.OFF;
     /** Lines shown at once, the current one in the middle, or last when the next ones are hidden. */
     public int lyricsLines = 3;
     /** Size in the card, or on its own above the hotbar. */
@@ -198,7 +198,7 @@ public final class HudConfig {
             config.lyricsWords = bool(json, "lyricsWords", config.lyricsWords);
             config.lyricsAppear = Choice.byId(LyricsAppear.values(), string(json, "lyricsAppear", config.lyricsAppear.id()), config.lyricsAppear);
             config.lyricsEstimate = bool(json, "lyricsEstimate", config.lyricsEstimate);
-            config.lyricsLatin = bool(json, "lyricsLatin", config.lyricsLatin);
+            config.lyricsLatin = Choice.byId(LyricsLatin.values(), string(json, "lyricsLatin", config.lyricsLatin.id()), config.lyricsLatin);
             config.lyricsLines = Math.max(1, Math.min(5, integer(json, "lyricsLines", config.lyricsLines)));
             config.lyricsScale = Math.max(0.5f, Math.min(2f, (float) number(json, "lyricsScale", config.lyricsScale)));
             config.lyricsWidth = Math.max(100, integer(json, "lyricsWidth", config.lyricsWidth));
@@ -259,7 +259,7 @@ public final class HudConfig {
         json.addProperty("lyricsWords", lyricsWords);
         json.addProperty("lyricsAppear", lyricsAppear.id());
         json.addProperty("lyricsEstimate", lyricsEstimate);
-        json.addProperty("lyricsLatin", lyricsLatin);
+        json.addProperty("lyricsLatin", lyricsLatin.id());
         json.addProperty("lyricsLines", lyricsLines);
         json.addProperty("lyricsScale", lyricsScale);
         json.addProperty("lyricsWidth", lyricsWidth);

@@ -5,6 +5,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import dev.karton.spotifywidget.SpotifyWidgetClient;
 import dev.karton.spotifywidget.config.HudConfig;
+import dev.karton.spotifywidget.config.LyricsLatin;
 
 import java.io.IOException;
 import java.util.ArrayList;
@@ -60,7 +61,7 @@ public final class LyricsLookup {
 
     private static Lyrics matching(Request request, long durationMs) {
         // Matched here, not in the search: players can report the old length for a moment after a skip
-        if (!HudConfig.get().lyricsLatin) return Lyrics.closest(request.versions, durationMs);
+        if (HudConfig.get().lyricsLatin == LyricsLatin.OFF) return Lyrics.closest(request.versions, durationMs);
         // Only when switched on, since the Japanese dictionary takes some memory
         if (!request.spelling && !request.versions.isEmpty()) {
             request.spelling = true;

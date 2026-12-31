@@ -73,6 +73,8 @@ public final class Lyrics {
     private final double crammed;
     /** Made when first asked for. */
     private Lyrics estimated;
+    /** What these were spelled from, with the same lines. */
+    private Lyrics original;
 
     private Lyrics(long durationMs, List<Line> lines, double crammed) {
         this.durationMs = durationMs;
@@ -235,7 +237,14 @@ public final class Lyrics {
             }
             result.add(new Line(line.startMs, text, words));
         }
-        return new Lyrics(durationMs, result, crammed);
+        Lyrics spelled = new Lyrics(durationMs, result, crammed);
+        spelled.original = this;
+        return spelled;
+    }
+
+    /** The lyrics before spelled(), or null when these are the original. */
+    public Lyrics original() {
+        return original;
     }
 
     /** The same lyrics with a guess at the word times of lines that have none. Cheap to call every frame. */
@@ -248,6 +257,7 @@ public final class Lyrics {
                 result.add(guess ? new Line(line.startMs, line.text, guessWords(line, lengthMs(i))) : line);
             }
             estimated = new Lyrics(durationMs, result, crammed);
+            if (original != null) estimated.original = original.estimated();
         }
         return estimated;
     }

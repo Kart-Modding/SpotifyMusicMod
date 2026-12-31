@@ -128,7 +128,7 @@ hold Shift.
 | Lyrics appear | Ahead of time | `Ahead of time` shows the next lines early. `Per line` and `Per word` show each line or word only once it is sung. Songs without word timing go line by line |
 | Word by word | ON | Lights up each word as it is sung. Songs without word timing on LRCLIB light up line by line |
 | Estimate words | OFF | Guesses when each word is sung on songs or lines without word timing, from the length of the words. Some words will be early or late |
-| Transliterate | OFF | Spells lyrics in other alphabets with Latin letters, like `사랑해` as `saranghae`. Japanese readings come from the [IPADIC](https://github.com/taku910/mecab/tree/master/mecab-ipadic) dictionary and can be wrong for unusual ones |
+| Transliterate | Off | Spells lyrics in other alphabets with Latin letters: `Latin only`, `Original (Latin)` or `Latin (Original)`, like `사랑해 (saranghae)`. Japanese readings come from the [IPADIC](https://github.com/taku910/mecab/tree/master/mecab-ipadic) dictionary and can be wrong for unusual ones |
 | Lines | 3 | 1 to 5 lines at once |
 | Lyrics size / width | 1.00x / 200 px | A line that does not fit scrolls while it is sung. Card large keeps its own width |
 | Lyrics panel | ON | Above hotbar: background behind the lyrics |

@@ -47,6 +47,12 @@ public final class TransliterationCheck {
         same("joa ", latin.textThrough(0, 0));
         same("joa saranghae", latin.textThrough(0, 1));
         same(1, latin.wordAt(0, 2_500));
+        // The original stays available next to it, also with estimated words
+        same(original, latin.original());
+        Lyrics plain = Lyrics.parse("[00:01.00]좋아 사랑해", 3000).spelled(Transliteration::forSong).estimated();
+        same("joa saranghae", plain.text(0));
+        same("좋아 사랑해", plain.original().text(0));
+        same("좋아 ", plain.original().textThrough(0, 0));
         System.out.println("ok");
     }
 

@@ -6,6 +6,7 @@ import dev.karton.spotifywidget.config.HudConfig;
 import dev.karton.spotifywidget.config.HudCorner;
 import dev.karton.spotifywidget.config.LongText;
 import dev.karton.spotifywidget.config.LyricsAppear;
+import dev.karton.spotifywidget.config.LyricsLatin;
 import dev.karton.spotifywidget.config.PopupStyle;
 import dev.karton.spotifywidget.config.TextCase;
 import dev.karton.spotifywidget.config.ThemeMode;
@@ -85,6 +86,8 @@ public final class WidgetRenderer {
     private static final int EDGE_BAR = 2;
     private static final int LYRICS_PADDING = 5;
     private static final int LYRICS_GAP = 4;
+    /** Room for the words themselves when a line follows both of its spellings. */
+    private static final int LYRICS_PAIR_MARGIN = 40;
     /** Distance from the bottom of the screen that clears the vanilla action bar text. */
     private static final int LYRICS_BASE = 76;
     private static final float LYRICS_MOVE_MS = 250f;
@@ -794,6 +797,14 @@ public final class WidgetRenderer {
         // The settings screens always need something to show and to drag
         if (lyrics == null && hudHidden) lyrics = sampleLyrics();
         if (lyrics == null) return;
+        // The other spelling, shown in brackets
+        Lyrics second = null;
+        if (lyrics.original() != null && config.lyricsLatin == LyricsLatin.LATIN_FIRST) {
+            second = lyrics.original();
+        } else if (lyrics.original() != null && config.lyricsLatin == LyricsLatin.ORIGINAL_FIRST) {
+            second = lyrics;
+            lyrics = lyrics.original();
+        }
 
         int height = lyricsHeight(config);
         canvas.transform(x, y, scale);
@@ -825,14 +836,16 @@ public final class WidgetRenderer {
         canvas.clip(LYRICS_PADDING, LYRICS_PADDING - 1, width - LYRICS_PADDING, height - LYRICS_PADDING + 1);
         for (int row = slide > 0f ? -1 : 0; row < config.lyricsLines; row++) {
             int index = current - before + row;
-            String words = text(lyrics.text(index));
-            if (words.isEmpty()) continue;
+            String main = text(lyrics.text(index));
+            if (main.isEmpty()) continue;
+            String extra = second == null ? "" : text(second.text(index));
+            // Lines that were in Latin letters already
+            boolean paired = !extra.isEmpty() && !extra.equals(main);
+            String words = paired ? main + " (" + extra + ")" : main;
             boolean active = index == current;
             boolean leaving = slide > 0f && index == current - 1;
-            boolean byWord = (active || leaving) && (config.lyricsWords || appearByWord) && lyrics.hasWords(index);
-            int word = byWord ? lyrics.wordAt(index, position) : -1;
-            String sungWords = byWord ? text(lyrics.textThrough(index, word)) : "";
-            int sungWidth = canvas.textWidth(sungWords);
+            boolean byWord = (active || leaving) && (config.lyricsWords || appearByWord) && lyrics.hasWords(index)
+                    && (!paired || second.hasWords(index));
             int over = canvas.textWidth(words) - room;
             float textX = LYRICS_PADDING - over * align;
             if (over > 0) {
@@ -842,8 +855,15 @@ public final class WidgetRenderer {
                     textX -= over * slide;
                 } else if (byWord) {
                     // Keeps the word being sung in the middle
-                    int from = word < 0 ? 0 : canvas.textWidth(text(lyrics.textThrough(index, word - 1)));
-                    float head = from + (sungWidth - from) * lyrics.wordProgress(index, word, position);
+                    float head = sungWidth(canvas, lyrics, index, position);
+                    if (paired) {
+                        // Or the point between it and its other spelling, if there is room to see both
+                        int start = canvas.textWidth(main + " (");
+                        int apart = Math.max(start, start - canvas.textWidth(main) + canvas.textWidth(extra));
+                        if (apart <= room - LYRICS_PAIR_MARGIN) {
+                            head = (head + start + sungWidth(canvas, second, index, position)) / 2f;
+                        }
+                    }
                     textX -= Math.max(0f, Math.min(over, head - room / 2f));
                 } else if (active) {
                     // Scrolls through the middle of the line's time, so both ends can be read
@@ -861,14 +881,20 @@ public final class WidgetRenderer {
             canvas.transform(textX, LYRICS_PADDING + (row + slide) * LINE, 1f);
             if (byWord) {
                 int from = 0;
-                for (int i = 0; i < lyrics.wordCount(index); i++) {
-                    int to = text(lyrics.textThrough(index, i)).length();
-                    float wordLit = lyricsMove(config, position - lyrics.wordStartMs(index, i));
-                    float wordShown = appearByWord ? Math.max(wordLit, active ? 0f : 1f - slide) : 1f;
-                    int color = lerpColor(dull, bright, active ? wordLit : wordLit * slide);
-                    canvas.text(words.substring(from, to), canvas.textWidth(words.substring(0, from)), 0,
-                            scaleAlpha(color, shown * wordShown), true);
-                    from = to;
+                for (Lyrics part : paired ? new Lyrics[]{lyrics, second} : new Lyrics[]{lyrics}) {
+                    int start = part == second ? main.length() + 2 : 0;
+                    int count = part.wordCount(index);
+                    for (int i = 0; i < count; i++) {
+                        // The brackets go with the first and last word inside them
+                        int to = part == second && i == count - 1 ? words.length()
+                                : start + text(part.textThrough(index, i)).length();
+                        float wordLit = lyricsMove(config, position - part.wordStartMs(index, i));
+                        float wordShown = appearByWord ? Math.max(wordLit, active ? 0f : 1f - slide) : 1f;
+                        int color = lerpColor(dull, bright, active ? wordLit : wordLit * slide);
+                        canvas.text(words.substring(from, to), canvas.textWidth(words.substring(0, from)), 0,
+                                scaleAlpha(color, shown * wordShown), true);
+                        from = to;
+                    }
                 }
             } else {
                 canvas.text(words, 0, 0, scaleAlpha(lerpColor(dull, bright, lit), shown), true);
@@ -877,6 +903,15 @@ public final class WidgetRenderer {
         }
         canvas.endClip();
         canvas.pop();
+    }
+
+    /** Width of the part of a line that is sung by now. */
+    private static float sungWidth(Canvas canvas, Lyrics lyrics, int index, long position) {
+        int word = lyrics.wordAt(index, position);
+        if (word < 0) return 0f;
+        int from = canvas.textWidth(text(lyrics.textThrough(index, word - 1)));
+        int to = canvas.textWidth(text(lyrics.textThrough(index, word)));
+        return from + (to - from) * lyrics.wordProgress(index, word, position);
     }
 
     /** How far a line or word that started this long ago is with moving or fading in, 0 to 1. */
