@@ -101,16 +101,17 @@ public final class LyricsLookup {
                 JsonObject song = element.getAsJsonObject();
                 if (!has(song, "duration")) continue;
                 long durationMs = Math.round(song.get("duration").getAsDouble() * 1000);
-                Lyrics lyrics = has(song, "lyricsfile")
+                Lyrics words = has(song, "lyricsfile")
                         ? Lyrics.parseWords(song.get("lyricsfile").getAsString(), durationMs) : null;
-                if (lyrics == null && has(song, "syncedLyrics")) {
-                    lyrics = Lyrics.parse(song.get("syncedLyrics").getAsString(), durationMs);
-                }
-                if (lyrics != null && !lyrics.isEmpty()) found.add(lyrics);
+                if (words != null) found.add(words);
+                // Also next to word timing, to compare it with and to use when the words are off
+                Lyrics lines = has(song, "syncedLyrics")
+                        ? Lyrics.parse(song.get("syncedLyrics").getAsString(), durationMs) : null;
+                if (lines != null && !lines.isEmpty()) found.add(lines);
             }
             if (Lyrics.closest(found, track.durationMs) != null) break;
         }
-        return found;
+        return Lyrics.aligned(found);
     }
 
     private static String query(String title, String artist) {

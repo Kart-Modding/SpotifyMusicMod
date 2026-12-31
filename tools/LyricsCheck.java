@@ -63,6 +63,40 @@ public final class LyricsCheck {
         // Word timing wins unless the other version fits clearly better
         same(words, Lyrics.closest(List.of(Lyrics.parse("[00:01.00]c", 200_900), words), 200_900));
         same(album, Lyrics.closest(List.of(album, Lyrics.parseWords(file, 202_000)), 200_000));
+
+        // A word file that is late as a whole moves to where the line-timed versions agree
+        StringBuilder late = new StringBuilder("lines:\n");
+        StringBuilder[] lrc = {new StringBuilder(), new StringBuilder(), new StringBuilder()};
+        for (int i = 0; i < 8; i++) {
+            int start = 10_000 + i * 2000;
+            late.append("- text: line " + i + "\n  start_ms: " + (start + 600) + "\n  end_ms: " + (start + 1600)
+                    + "\n  words:\n  - text: 'line '\n    start_ms: " + (start + 600)
+                    + "\n  - text: '" + i + "'\n    start_ms: " + (start + 1000) + "\n");
+            // The last one is far off, which should not matter
+            for (int j = 0; j < 3; j++) {
+                lrc[j].append(String.format("[00:%02d.%02d]Line, %d!\n", start / 1000 + (j == 2 ? 1 : 0), j * 2, i));
+            }
+        }
+        Lyrics lateWords = Lyrics.parseWords(late.toString(), 30_000);
+        Lyrics one = Lyrics.parse(lrc[0].toString(), 30_000);
+        Lyrics two = Lyrics.parse(lrc[1].toString(), 30_000);
+        Lyrics off = Lyrics.parse(lrc[2].toString(), 30_000);
+        Lyrics moved = Lyrics.aligned(List.of(lateWords, one, two, off)).get(0);
+        same(10_020L, moved.startMs(0));
+        same(10_420L, moved.wordStartMs(0, 1));
+        // Copies do not count as agreement
+        same(lateWords, Lyrics.aligned(List.of(lateWords, one, one, two)).get(0));
+
+        // Crammed words light up as a line, and a file full of them loses to line timing
+        Lyrics crammed = Lyrics.parseWords(file.replace("start_ms: 1500", "start_ms: 1120"), 200_000);
+        same(false, crammed.hasWords(0));
+        same(true, crammed.hasWords(2));
+        same(album, Lyrics.closest(List.of(crammed, album), 200_000));
+        // A few of them are no reason to lose the other words
+        StringBuilder few = new StringBuilder("lines:\n- text: a\n  start_ms: 1000\n  end_ms: 9000\n  words:\n");
+        for (int i = 0; i < 8; i++) few.append("  - text: 'a '\n    start_ms: ").append(i == 7 ? 4010 : 1000 + i * 500).append("\n");
+        Lyrics mostlyFine = Lyrics.parseWords(few.toString(), 200_000);
+        same(mostlyFine, Lyrics.closest(List.of(album, mostlyFine), 200_000));
         System.out.println("ok");
     }
 

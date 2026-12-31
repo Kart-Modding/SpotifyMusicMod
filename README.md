@@ -196,7 +196,8 @@ You can turn off the widget part and the pause part separately in the settings.
   Deezer, then on the iTunes search endpoint if Deezer has no match. Both are public and need no key.
   On Linux and macOS, Spotify publishes the real cover URL, and the mod uses it directly.
 - **Lyrics** (off by default): the mod searches [LRCLIB](https://lrclib.net) by artist and title, and picks
-  the version whose length matches the song, preferring one with word timing. It is public and needs no key.
+  the version whose length matches the song, preferring one with word timing. It is public and needs
+  no key. Other versions of the song are used to correct word timing that is early or late.
 - The mod downloads, scales and rounds the album art on a background thread. It uploads the texture on the
   client tick, never during HUD rendering.
 - Everything that Mojang renamed between 1.21.1 and 26.4.1 is in `compat/`. Loader entrypoints (HUD layer,

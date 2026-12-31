@@ -3,7 +3,12 @@ package dev.karton.spotifywidget.media;
 import java.text.Bidi;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
 import java.util.function.Function;
 import java.util.function.UnaryOperator;
 import java.util.regex.Matcher;
@@ -27,6 +32,20 @@ public final class Lyrics {
     /** How much closer in length a version without word timing has to be to win from one that has it. */
     private static final long WORDS_ADVANTAGE_MS = 1000;
 
+    // These limits did best on 90 songs, checked against the hand-reviewed word times of the AMLL TTML database
+    /** Words that start this soon after the one before are crammed together, a sign of times that were guessed. */
+    private static final long CRAMMED_MS = 60;
+    /** A line with a larger share of crammed words lights up as a whole. */
+    private static final double MAX_CRAMMED = 0.25;
+    /** Added to the length gap for a file full of crammed words. At a fifth, word timing has no advantage left. */
+    private static final long CRAMMED_PENALTY_MS = 5000;
+    /** The same line further apart than this is more likely a repeat of it. */
+    private static final long SAME_LINE_MS = 5000;
+    private static final int MIN_REFERENCES = 3;
+    private static final int MIN_SHARED_LINES = 8;
+    /** Versions differ by less than this anyway, so a smaller shift would be a guess. */
+    private static final long MIN_SHIFT_MS = 200;
+
     private record Line(long startMs, String text, List<Word> words) {
     }
 
@@ -37,10 +56,13 @@ public final class Lyrics {
     public final long durationMs;
     private final List<Line> lines;
     private final boolean wordTimed;
+    /** Share of the words that are crammed together, 0 to 1. */
+    private final double crammed;
 
-    private Lyrics(long durationMs, List<Line> lines) {
+    private Lyrics(long durationMs, List<Line> lines, double crammed) {
         this.durationMs = durationMs;
         this.lines = lines;
+        this.crammed = crammed;
         this.wordTimed = lines.stream().anyMatch(line -> !line.words.isEmpty());
     }
 
@@ -61,7 +83,7 @@ public final class Lyrics {
             for (long start : starts) lines.add(new Line(start, text, List.of()));
         }
         lines.sort(Comparator.comparingLong(Line::startMs));
-        return new Lyrics(durationMs, lines);
+        return new Lyrics(durationMs, lines, 0);
     }
 
     /**
@@ -73,6 +95,8 @@ public final class Lyrics {
         Matcher matcher = WORD_LINE.matcher(yaml + "\n");
         long lastEnd = 0;
         int read = 0;
+        int gaps = 0;
+        int crammed = 0;
         while (matcher.find()) {
             long start = Long.parseLong(matcher.group(1));
             if (read++ > 0 && start - lastEnd > BREAK_MS) lines.add(new Line(lastEnd, "", List.of()));
@@ -90,9 +114,15 @@ public final class Lyrics {
                 ends.add(joined.length());
             }
             String text = joined.toString().stripTrailing();
+            int close = 0;
+            for (int i = 1; i < starts.size(); i++) {
+                if (starts.get(i) - starts.get(i - 1) < CRAMMED_MS) close++;
+            }
+            gaps += starts.size() - 1;
+            crammed += close;
             List<Word> words = new ArrayList<>();
             // Right-to-left text cannot be coloured from the left, so it lights up as a whole line
-            if (!Bidi.requiresBidi(text.toCharArray(), 0, text.length())) {
+            if (close <= MAX_CRAMMED * (starts.size() - 1) && !Bidi.requiresBidi(text.toCharArray(), 0, text.length())) {
                 for (int i = 0; i < starts.size(); i++) {
                     words.add(new Word(starts.get(i), i + 1 < starts.size() ? starts.get(i + 1) : lastEnd,
                             Math.min(ends.get(i), text.length())));
@@ -103,7 +133,70 @@ public final class Lyrics {
         if (read == 0 || read != ANY_LINE.matcher(yaml).results().count()) return null;
         if (durationMs - lastEnd > BREAK_MS) lines.add(new Line(lastEnd, "", List.of()));
         lines.sort(Comparator.comparingLong(Line::startMs));
-        return new Lyrics(durationMs, lines);
+        return new Lyrics(durationMs, lines, crammed / (double) Math.max(1, gaps));
+    }
+
+    /**
+     * The same versions, with word-timed ones moved to where most line-timed ones have their lines. Word files
+     * are often early or late as a whole, while the line timing people sent in separately mostly agrees.
+     */
+    public static List<Lyrics> aligned(List<Lyrics> versions) {
+        List<Lyrics> result = new ArrayList<>();
+        for (Lyrics version : versions) {
+            long shift = version.wordTimed ? version.shiftTo(versions) : 0;
+            result.add(Math.abs(shift) < MIN_SHIFT_MS ? version : version.shifted(shift));
+        }
+        return result;
+    }
+
+    /** How much later the lines are in most line-timed versions of this recording, 0 with too little to compare. */
+    private long shiftTo(List<Lyrics> versions) {
+        // A set, because exact copies say nothing new
+        Set<List<Line>> references = new LinkedHashSet<>();
+        for (Lyrics version : versions) {
+            if (!version.wordTimed && Math.abs(version.durationMs - durationMs) <= MAX_DURATION_GAP_MS) {
+                references.add(version.lines);
+            }
+        }
+        if (references.size() < MIN_REFERENCES) return 0;
+
+        List<Map<String, List<Long>>> startsByText = new ArrayList<>();
+        for (List<Line> reference : references) {
+            Map<String, List<Long>> starts = new HashMap<>();
+            for (Line line : reference) starts.computeIfAbsent(letters(line.text), text -> new ArrayList<>()).add(line.startMs);
+            startsByText.add(starts);
+        }
+        List<Long> shifts = new ArrayList<>();
+        for (Line line : lines) {
+            String text = letters(line.text);
+            if (text.isEmpty()) continue;
+            List<Long> found = new ArrayList<>();
+            for (Map<String, List<Long>> starts : startsByText) {
+                starts.getOrDefault(text, List.of()).stream().map(start -> start - line.startMs)
+                        .filter(shift -> Math.abs(shift) <= SAME_LINE_MS)
+                        .min(Comparator.comparingLong(Math::abs)).ifPresent(found::add);
+            }
+            if (found.size() >= MIN_REFERENCES) shifts.add(median(found));
+        }
+        return shifts.size() < MIN_SHARED_LINES ? 0 : median(shifts);
+    }
+
+    private Lyrics shifted(long ms) {
+        List<Line> moved = new ArrayList<>();
+        for (Line line : lines) {
+            moved.add(new Line(Math.max(0, line.startMs + ms), line.text, line.words.stream()
+                    .map(word -> new Word(word.startMs + ms, word.endMs + ms, word.textEnd)).toList()));
+        }
+        return new Lyrics(durationMs, moved, crammed);
+    }
+
+    private static String letters(String text) {
+        return text.replaceAll("[^\\p{L}\\p{N}]", "").toLowerCase(Locale.ROOT);
+    }
+
+    private static long median(List<Long> values) {
+        List<Long> sorted = values.stream().sorted().toList();
+        return (sorted.get((sorted.size() - 1) / 2) + sorted.get(sorted.size() / 2)) / 2;
     }
 
     /** The same lyrics in another spelling, from a function that takes the whole text and returns one for each line. */
@@ -127,7 +220,7 @@ public final class Lyrics {
             }
             result.add(new Line(line.startMs, text, words));
         }
-        return new Lyrics(durationMs, result);
+        return new Lyrics(durationMs, result, crammed);
     }
 
     /** Value of a one-line YAML string, or null when it has escapes other than a quote or backslash. */
@@ -139,13 +232,13 @@ public final class Lyrics {
         return inner.matches(".*\\\\[^\"\\\\].*") ? null : inner.replaceAll("\\\\([\"\\\\])", "$1");
     }
 
-    /** The version whose length fits the playing track, or null. Prefers one with word timing. */
+    /** The version whose length fits the playing track, or null. Prefers one with good word timing. */
     public static Lyrics closest(List<Lyrics> versions, long durationMs) {
         Lyrics best = null;
         long bestScore = Long.MAX_VALUE;
         for (Lyrics version : versions) {
             long gap = Math.abs(version.durationMs - durationMs);
-            long score = version.wordTimed ? gap : gap + WORDS_ADVANTAGE_MS;
+            long score = gap + (version.wordTimed ? Math.round(version.crammed * CRAMMED_PENALTY_MS) : WORDS_ADVANTAGE_MS);
             if (gap <= MAX_DURATION_GAP_MS && score < bestScore) {
                 best = version;
                 bestScore = score;
