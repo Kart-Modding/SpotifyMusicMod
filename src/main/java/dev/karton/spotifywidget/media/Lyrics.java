@@ -46,6 +46,19 @@ public final class Lyrics {
     /** Versions differ by less than this anyway, so a smaller shift would be a guess. */
     private static final long MIN_SHIFT_MS = 200;
 
+    /** A word with the space after it. Chinese and Japanese have no spaces, so there it is one character. */
+    private static final Pattern PART = Pattern.compile("[\\p{IsHan}\\p{IsHiragana}\\p{IsKatakana}][^\\p{L}\\p{N}]*"
+            + "|[^\\s\\p{IsHan}\\p{IsHiragana}\\p{IsKatakana}]+\\s*");
+    // Estimated word times, fitted to the same reviewed songs
+    /** Singing usually ends before the next line starts. */
+    private static final double SUNG_SHARE = 0.8;
+    /** Slowest singing assumed, so words do not drag on into a pause after the line. */
+    private static final long MAX_LETTER_MS = 80;
+    /** Short words take longer than their letters suggest. */
+    private static final int WORD_EXTRA_LETTERS = 2;
+    /** These characters are whole syllables. */
+    private static final int SYLLABLE_LETTERS = 3;
+
     private record Line(long startMs, String text, List<Word> words) {
     }
 
@@ -58,6 +71,8 @@ public final class Lyrics {
     private final boolean wordTimed;
     /** Share of the words that are crammed together, 0 to 1. */
     private final double crammed;
+    /** Made when first asked for. */
+    private Lyrics estimated;
 
     private Lyrics(long durationMs, List<Line> lines, double crammed) {
         this.durationMs = durationMs;
@@ -221,6 +236,51 @@ public final class Lyrics {
             result.add(new Line(line.startMs, text, words));
         }
         return new Lyrics(durationMs, result, crammed);
+    }
+
+    /** The same lyrics with a guess at the word times of lines that have none. Cheap to call every frame. */
+    public Lyrics estimated() {
+        if (estimated == null) {
+            List<Line> result = new ArrayList<>();
+            for (int i = 0; i < lines.size(); i++) {
+                Line line = lines.get(i);
+                boolean guess = line.words.isEmpty() && !Bidi.requiresBidi(line.text.toCharArray(), 0, line.text.length());
+                result.add(guess ? new Line(line.startMs, line.text, guessWords(line, lengthMs(i))) : line);
+            }
+            estimated = new Lyrics(durationMs, result, crammed);
+        }
+        return estimated;
+    }
+
+    /** Spreads the words over the line by their length. */
+    private static List<Word> guessWords(Line line, long lengthMs) {
+        List<Integer> ends = new ArrayList<>();
+        // Letters up to the end of each word
+        List<Integer> letters = new ArrayList<>();
+        int total = 0;
+        Matcher part = PART.matcher(line.text);
+        while (part.find()) {
+            total += WORD_EXTRA_LETTERS + part.group().codePoints().filter(Character::isLetterOrDigit)
+                    .map(letter -> isSyllable(letter) ? SYLLABLE_LETTERS : 1).sum();
+            ends.add(part.end());
+            letters.add(total);
+        }
+        double letterMs = Math.min(MAX_LETTER_MS, lengthMs * SUNG_SHARE / Math.max(1, total));
+        List<Word> words = new ArrayList<>();
+        long start = line.startMs;
+        for (int i = 0; i < ends.size(); i++) {
+            long end = line.startMs + Math.round(letters.get(i) * letterMs);
+            words.add(new Word(start, end, ends.get(i)));
+            start = end;
+        }
+        return words;
+    }
+
+    private static boolean isSyllable(int letter) {
+        return switch (Character.UnicodeScript.of(letter)) {
+            case HAN, HIRAGANA, KATAKANA, HANGUL -> true;
+            default -> false;
+        };
     }
 
     /** Value of a one-line YAML string, or null when it has escapes other than a quote or backslash. */

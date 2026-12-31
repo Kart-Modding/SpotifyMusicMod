@@ -311,6 +311,10 @@ public class ConfigScreen extends Screen {
         all.add(toggle("Word by word", "Lights up each word as it is sung. Songs without word timing light up line by line.",
                 () -> config.lyricsWords, v -> config.lyricsWords = v, defaults.lyricsWords)
                 .when(() -> config.lyrics && config.lyricsAppear != LyricsAppear.WORD, "Needs Show lyrics, and Lyrics appear not set to Per word."));
+        all.add(toggle("Estimate words", "Guesses when each word is sung if a song has no word timing. Some words will be early or late.",
+                () -> config.lyricsEstimate, v -> config.lyricsEstimate = v, defaults.lyricsEstimate)
+                .when(() -> config.lyrics && (config.lyricsWords || config.lyricsAppear == LyricsAppear.WORD),
+                        "Needs Show lyrics, and Word by word or Lyrics appear set to Per word."));
         all.add(toggle("Transliterate", "Spells Japanese, Korean, Chinese, Russian and more with Latin letters.",
                 () -> config.lyricsLatin, v -> config.lyricsLatin = v, defaults.lyricsLatin).when(lyrics, lyricsWhy));
         all.add(slider("Lines", "How many lines to show at once.", 1, 5, 1,

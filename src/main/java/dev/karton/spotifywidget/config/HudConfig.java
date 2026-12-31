@@ -98,6 +98,8 @@ public final class HudConfig {
     public LyricsAppear lyricsAppear = LyricsAppear.AHEAD;
     /** Light up each word as it is sung, on songs that have word timing. Off lights up the whole line. */
     public boolean lyricsWords = true;
+    /** Guess when each word is sung on songs or lines without word timing. */
+    public boolean lyricsEstimate = false;
     /** Spell lyrics in other alphabets with Latin letters. */
     public boolean lyricsLatin = false;
     /** Lines shown at once, the current one in the middle, or last when the next ones are hidden. */
@@ -195,6 +197,7 @@ public final class HudConfig {
             config.lyricsDisplay = DisplayMode.byId(string(json, "lyricsDisplay", config.lyricsDisplay.id()), config.lyricsDisplay);
             config.lyricsWords = bool(json, "lyricsWords", config.lyricsWords);
             config.lyricsAppear = Choice.byId(LyricsAppear.values(), string(json, "lyricsAppear", config.lyricsAppear.id()), config.lyricsAppear);
+            config.lyricsEstimate = bool(json, "lyricsEstimate", config.lyricsEstimate);
             config.lyricsLatin = bool(json, "lyricsLatin", config.lyricsLatin);
             config.lyricsLines = Math.max(1, Math.min(5, integer(json, "lyricsLines", config.lyricsLines)));
             config.lyricsScale = Math.max(0.5f, Math.min(2f, (float) number(json, "lyricsScale", config.lyricsScale)));
@@ -255,6 +258,7 @@ public final class HudConfig {
         json.addProperty("lyricsDisplay", lyricsDisplay.id());
         json.addProperty("lyricsWords", lyricsWords);
         json.addProperty("lyricsAppear", lyricsAppear.id());
+        json.addProperty("lyricsEstimate", lyricsEstimate);
         json.addProperty("lyricsLatin", lyricsLatin);
         json.addProperty("lyricsLines", lyricsLines);
         json.addProperty("lyricsScale", lyricsScale);

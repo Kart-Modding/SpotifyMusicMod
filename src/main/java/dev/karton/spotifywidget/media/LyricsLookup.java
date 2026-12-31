@@ -54,15 +54,19 @@ public final class LyricsLookup {
             Request started = request;
             WORKER.submit(() -> load(started, track));
         }
+        Lyrics lyrics = matching(request, track.durationMs);
+        return lyrics != null && HudConfig.get().lyricsEstimate ? lyrics.estimated() : lyrics;
+    }
+
+    private static Lyrics matching(Request request, long durationMs) {
         // Matched here, not in the search: players can report the old length for a moment after a skip
-        if (!HudConfig.get().lyricsLatin) return Lyrics.closest(request.versions, track.durationMs);
+        if (!HudConfig.get().lyricsLatin) return Lyrics.closest(request.versions, durationMs);
         // Only when switched on, since the Japanese dictionary takes some memory
         if (!request.spelling && !request.versions.isEmpty()) {
             request.spelling = true;
-            Request found = request;
-            WORKER.submit(() -> spell(found));
+            WORKER.submit(() -> spell(request));
         }
-        return Lyrics.closest(request.latin, track.durationMs);
+        return Lyrics.closest(request.latin, durationMs);
     }
 
     private static void spell(Request request) {

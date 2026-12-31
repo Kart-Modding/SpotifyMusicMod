@@ -97,6 +97,23 @@ public final class LyricsCheck {
         for (int i = 0; i < 8; i++) few.append("  - text: 'a '\n    start_ms: ").append(i == 7 ? 4010 : 1000 + i * 500).append("\n");
         Lyrics mostlyFine = Lyrics.parseWords(few.toString(), 200_000);
         same(mostlyFine, Lyrics.closest(List.of(album, mostlyFine), 200_000));
+
+        // Estimated words fill 80% of a short line, and stop early in a long one
+        Lyrics guessed = Lyrics.parse("[00:01.00]one two\n[00:02.00]\u591C\u306B go\n[00:12.00]\n[00:20.00]\u05E9\u05DC\u05D5\u05DD", 30_000).estimated();
+        same(2, guessed.wordCount(0));
+        same("one ", guessed.textThrough(0, 0));
+        same(1_400L, guessed.wordStartMs(0, 1));
+        same(1f, guessed.wordProgress(0, 1, 1_800));
+        same(3, guessed.wordCount(1));
+        same("\u591C\u306B ", guessed.textThrough(1, 1));
+        same(guessed.text(1), guessed.textThrough(1, 2));
+        same(2_800L, guessed.wordStartMs(1, 2));
+        same(false, guessed.hasWords(2));
+        same(false, guessed.hasWords(3));
+        same(guessed.wordStartMs(0, 1), guessed.estimated().wordStartMs(0, 1));
+        // Real word times stay, only the crammed line is guessed
+        same(true, crammed.estimated().hasWords(0));
+        same(words.wordStartMs(2, 0), crammed.estimated().wordStartMs(2, 0));
         System.out.println("ok");
     }
 
