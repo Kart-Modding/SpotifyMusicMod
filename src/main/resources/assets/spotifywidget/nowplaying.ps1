@@ -57,6 +57,7 @@ while ($true) {
                     album    = [string]$props.AlbumTitle
                     status   = [string]$playback.PlaybackStatus
                     position = [long]$timeline.Position.TotalMilliseconds
+                    age      = [long]([DateTimeOffset]::UtcNow - $timeline.LastUpdatedTime).TotalMilliseconds
                     duration = [long]$timeline.EndTime.TotalMilliseconds
                 }
                 Emit ($payload | ConvertTo-Json -Compress)

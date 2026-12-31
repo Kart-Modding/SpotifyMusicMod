@@ -19,7 +19,7 @@ val requiredJava: JavaVersion = when {
 sourceSets.main {
     // Entrypoints for the other loaders live next to this one
     java.exclude("dev/karton/spotifywidget/loader/fabric/**", "dev/karton/spotifywidget/loader/forge/**")
-    resources.exclude("fabric.mod.json", "META-INF/mods.toml")
+    resources.exclude("fabric.mod.json", "META-INF/mods.toml", "pack.mcmeta")
 }
 
 neoForge {

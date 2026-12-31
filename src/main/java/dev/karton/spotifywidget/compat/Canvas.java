@@ -111,6 +111,8 @@ public final class Canvas {
             mark(x, y, font().width(value), 8);
             return;
         }
+        // Older versions draw nearly transparent text as opaque, which flashes at the end of a fade
+        if (argb >>> 26 == 0) return;
         //? if >=26.1 {
         ctx.text(font(), value, x, y, argb, shadow);
         //?} else

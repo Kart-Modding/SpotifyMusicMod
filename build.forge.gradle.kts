@@ -20,6 +20,7 @@ val requiredJava: JavaVersion = when {
 sourceSets.main {
     // Entrypoints for the other loaders live next to this one
     java.exclude("dev/karton/spotifywidget/loader/fabric/**", "dev/karton/spotifywidget/loader/neoforge/**")
+    // pack.mcmeta stays in: without it Forge shows a warning screen and, since 1.21.6, stops all events
     resources.exclude("fabric.mod.json", "META-INF/neoforge.mods.toml")
 }
 
