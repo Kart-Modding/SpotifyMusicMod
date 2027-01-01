@@ -127,24 +127,9 @@ public class MoveScreen extends Screen {
         return config.corner.label() + ", X " + config.offsetX + ", Y " + config.offsetY + ", " + scale;
     }
 
-    private void place(double x0, double y0, int boxWidth, int boxHeight) {
-        double left = Math.max(0, Math.min(x0, this.width - boxWidth));
-        double top = Math.max(0, Math.min(y0, this.height - boxHeight));
-        float scale = config.scale;
-        if (config.layout == WidgetLayout.HOTBAR) {
-            // Anchored to the middle of the hotbar, not to a corner
-            int[] box = box();
-            config.hotbarShift = (int) Math.round(config.hotbarShift + (left - box[0]) / scale);
-            config.offsetY = (int) Math.round(config.offsetY + (box[1] - top) / scale);
-            return;
-        }
-        boolean onLeft = left + boxWidth / 2.0 < this.width / 2.0;
-        boolean onTop = top + boxHeight / 2.0 < this.height / 2.0;
-        config.corner = onTop
-                ? (onLeft ? HudCorner.TOP_LEFT : HudCorner.TOP_RIGHT)
-                : (onLeft ? HudCorner.BOTTOM_LEFT : HudCorner.BOTTOM_RIGHT);
-        config.offsetX = Math.max(0, (int) Math.round((onLeft ? left : this.width - left - boxWidth) / scale));
-        config.offsetY = Math.max(0, (int) Math.round((onTop ? top : this.height - top - boxHeight) / scale));
+    private void place(double x0, double y0) {
+        Placement.widgetX(config, box(), x0, this.width);
+        Placement.widgetY(config, box(), y0, this.height);
     }
 
     /** Pulls a position onto a guide. Returns {position, guide}, the guide being -1 when free. */
@@ -207,7 +192,7 @@ public class MoveScreen extends Screen {
             snappedX = (int) snapX[1];
             snappedY = (int) snapY[1];
         }
-        place(x0, y0, boxWidth, boxHeight);
+        place(x0, y0);
     }
 
     private void release() {
@@ -225,7 +210,7 @@ public class MoveScreen extends Screen {
         else if (key == InputConstants.KEY_DOWN) dy = 1;
         else return false;
         int[] box = box();
-        place(box[0] + dx, box[1] + dy, box[2] - box[0], box[3] - box[1]);
+        place(box[0] + dx, box[1] + dy);
         return true;
     }
 
@@ -273,7 +258,7 @@ public class MoveScreen extends Screen {
         int[] after = box();
         int boxWidth = after[2] - after[0];
         int boxHeight = after[3] - after[1];
-        place((before[0] + before[2] - boxWidth) / 2.0, (before[1] + before[3] - boxHeight) / 2.0, boxWidth, boxHeight);
+        place((before[0] + before[2] - boxWidth) / 2.0, (before[1] + before[3] - boxHeight) / 2.0);
         return true;
     }
 

@@ -132,7 +132,8 @@ hold Shift.
 | Lines | 3 | 1 to 5 lines at once |
 | Lyrics size / width | 1.00x / 200 px | A line that does not fit scrolls while it is sung. Card large keeps its own width |
 | Lyrics panel | ON | Above hotbar: background behind the lyrics |
-| Lyrics height | 0 | Above hotbar: moves the lyrics further up |
+| Lyrics height | 0 | Above hotbar: moves the lyrics up, or down below zero |
+| Lyrics shift | 0 | Above hotbar: moves the lyrics left or right |
 | Lyrics timing | 0 s | Shifts lyrics that come early or late by up to 3 seconds |
 | Jukebox in widget | ON | Show a playing record instead of the desktop player |
 | Pause for jukebox | ON | Pause Spotify while a record plays and resume when it ends |

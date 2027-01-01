@@ -111,6 +111,8 @@ public final class HudConfig {
     public boolean lyricsBackground = true;
     /** Above hotbar only: how much further up the lyrics sit. */
     public int lyricsHeight = 0;
+    /** Above hotbar only: sideways distance from where the lyrics normally sit. */
+    public int lyricsShift = 0;
     /** Milliseconds the lyrics run ahead of the song, negative to delay them. */
     public int lyricsOffset = 0;
 
@@ -204,6 +206,7 @@ public final class HudConfig {
             config.lyricsWidth = Math.max(100, integer(json, "lyricsWidth", config.lyricsWidth));
             config.lyricsBackground = bool(json, "lyricsBackground", config.lyricsBackground);
             config.lyricsHeight = integer(json, "lyricsHeight", config.lyricsHeight);
+            config.lyricsShift = integer(json, "lyricsShift", config.lyricsShift);
             config.lyricsOffset = integer(json, "lyricsOffset", config.lyricsOffset);
         } catch (Exception e) {
             SpotifyWidgetClient.LOGGER.warn("Could not read spotifywidget.json, using defaults", e);
@@ -265,6 +268,7 @@ public final class HudConfig {
         json.addProperty("lyricsWidth", lyricsWidth);
         json.addProperty("lyricsBackground", lyricsBackground);
         json.addProperty("lyricsHeight", lyricsHeight);
+        json.addProperty("lyricsShift", lyricsShift);
         json.addProperty("lyricsOffset", lyricsOffset);
         try {
             Path path = path();

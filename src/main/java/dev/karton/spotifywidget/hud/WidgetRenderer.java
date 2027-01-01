@@ -777,17 +777,26 @@ public final class WidgetRenderer {
         return config.lyricsLines * LINE - (LINE - TEXT_HEIGHT) + LYRICS_PADDING * 2;
     }
 
-    /** Lyrics in the middle of the screen, clear of the action bar and the Above hotbar design. */
+    /** Room kept free below the lyrics, clear of the action bar and the Above hotbar design. */
+    public static int lyricsBase(HudConfig config) {
+        if (config.layout != WidgetLayout.HOTBAR) return LYRICS_BASE;
+        return Math.max(LYRICS_BASE, Math.round((69 - HOTBAR_DROP + LYRICS_GAP + config.offsetY) * config.scale));
+    }
+
+    /** Where lyrics outside the card sit on a screen of this size, in GUI pixels: x0, y0, x1, y1. */
+    public static int[] lyricsBox(int screenWidth, int screenHeight) {
+        HudConfig config = HudConfig.get();
+        float width = config.lyricsWidth * config.lyricsScale;
+        float height = lyricsHeight(config) * config.lyricsScale;
+        int shift = config.layout == WidgetLayout.HOTBAR ? Math.round(config.hotbarShift * config.scale) : 0;
+        int x = Math.round((screenWidth - width) / 2f) + shift + config.lyricsShift;
+        int y = Math.round(screenHeight - lyricsBase(config) - config.lyricsHeight - height);
+        return new int[]{x, y, x + Math.round(width), y + Math.round(height)};
+    }
+
     private static void drawSubtitles(Canvas canvas, HudConfig config, Track track, float alpha) {
-        int base = LYRICS_BASE;
-        int shift = 0;
-        if (config.layout == WidgetLayout.HOTBAR) {
-            shift = Math.round(config.hotbarShift * config.scale);
-            base = Math.max(base, Math.round((69 - HOTBAR_DROP + LYRICS_GAP + config.offsetY) * config.scale));
-        }
-        int x = Math.round((canvas.screenWidth() - config.lyricsWidth * config.lyricsScale) / 2f) + shift;
-        int y = Math.round(canvas.screenHeight() - base - config.lyricsHeight - lyricsHeight(config) * config.lyricsScale);
-        lyricsBlock(canvas, config, track, alpha, x, y, config.lyricsWidth, config.lyricsScale, 0.5f);
+        int[] box = lyricsBox(canvas.screenWidth(), canvas.screenHeight());
+        lyricsBlock(canvas, config, track, alpha, box[0], box[1], config.lyricsWidth, config.lyricsScale, 0.5f);
     }
 
     /** The lines around the current one. Align runs from 0, left, to 1, right. */

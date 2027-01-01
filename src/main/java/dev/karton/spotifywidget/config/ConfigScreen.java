@@ -326,8 +326,13 @@ public class ConfigScreen extends Screen {
         all.add(toggle("Lyrics panel", "Draws the widget background behind the lyrics.",
                 () -> config.lyricsBackground, v -> config.lyricsBackground = v, defaults.lyricsBackground)
                 .when(() -> config.lyrics && !config.lyricsInCard(), "Only for lyrics above the hotbar."));
-        all.add(slider("Lyrics height", "Moves the lyrics further up.", 0, Math.max(100, this.height), 1,
+        all.add(slider("Lyrics height", "Moves the lyrics up, or down below zero.",
+                -WidgetRenderer.lyricsBase(config), Math.max(100, this.height), 1,
                 () -> config.lyricsHeight, v -> config.lyricsHeight = (int) v, v -> String.valueOf((int) v), defaults.lyricsHeight)
+                .when(() -> config.lyrics && !config.lyricsInCard(), "Only for lyrics above the hotbar."));
+        all.add(slider("Lyrics shift", "Moves the lyrics left or right.",
+                -Math.max(100, this.width / 2), Math.max(100, this.width / 2), 1,
+                () -> config.lyricsShift, v -> config.lyricsShift = (int) v, v -> String.valueOf((int) v), defaults.lyricsShift)
                 .when(() -> config.lyrics && !config.lyricsInCard(), "Only for lyrics above the hotbar."));
         all.add(slider("Lyrics timing", "Raise it when lyrics come late, lower it when they come early.", -3000, 3000, 50,
                 () -> config.lyricsOffset, v -> config.lyricsOffset = (int) v, v -> String.format(Locale.ROOT, "%+.2f s", v / 1000), defaults.lyricsOffset).when(lyrics, lyricsWhy));
