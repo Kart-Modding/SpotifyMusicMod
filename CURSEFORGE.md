@@ -20,6 +20,7 @@
 
 ## Setup
 - **Fabric / Quilt** - needs [Fabric API](https://modrinth.com/mod/fabric-api) ([QFAPI](https://modrinth.com/mod/qsl) on Quilt); settings via [Mod Menu](https://modrinth.com/mod/modmenu) (optional)
+- **OneConfig** (optional, Fabric 1.21.1, 1.21.11 and 26.1+) - settings in its menu, and the widget and lyrics in its HUD editor
 - **NeoForge / Forge** - settings via *Mods → Spoty Widget → Config*
 - **Move on screen** in the settings - drag the widget, scroll to resize, arrow keys to nudge
 - **Arrow keys** in game - next and previous track, volume up and down; change them in *Options → Controls → Spoty Widget*

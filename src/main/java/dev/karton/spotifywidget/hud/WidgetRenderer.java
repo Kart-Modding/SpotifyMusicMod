@@ -19,6 +19,7 @@ import dev.karton.spotifywidget.media.Track;
 import net.minecraft.resources.Identifier;
 
 import java.util.Locale;
+import java.util.function.BooleanSupplier;
 
 /** Draws the now-playing widget in whichever layout the config asks for. */
 public final class WidgetRenderer {
@@ -71,6 +72,8 @@ public final class WidgetRenderer {
     private static long trackChangedAt;
     private static long pausedSince;
     private static boolean hudHidden;
+    /** True while another mod's HUD editor draws the widget through {@link #drawInPlace}. */
+    private static BooleanSupplier externalEditor = () -> false;
     private static Theme theme = Theme.DEFAULT;
     private static float replay = 1f;
     private static Track sample;
@@ -100,8 +103,16 @@ public final class WidgetRenderer {
         hudHidden = hidden;
     }
 
+    public static void setExternalEditor(BooleanSupplier open) {
+        externalEditor = open;
+    }
+
+    private static boolean editing() {
+        return hudHidden || externalEditor.getAsBoolean();
+    }
+
     public static void render(Canvas canvas) {
-        if (hudHidden) return;
+        if (editing()) return;
         HudConfig config = HudConfig.get();
         long now = System.nanoTime();
         float delta = frameDelta(now);
@@ -804,7 +815,7 @@ public final class WidgetRenderer {
                                     int x, int y, int width, float scale, float align) {
         Lyrics lyrics = LyricsLookup.get(track);
         // The settings screens always need something to show and to drag
-        if (lyrics == null && hudHidden) lyrics = sampleLyrics();
+        if (lyrics == null && editing()) lyrics = sampleLyrics();
         if (lyrics == null) return;
         // The other spelling, shown in brackets
         Lyrics second = null;

@@ -51,6 +51,8 @@ rootProject.name = "SpotifyHud"
 gradle.projectsLoaded {
     rootProject.subprojects {
         // 26.4 needs a newer Loom: 1.17 cannot parse its LWJGL version ("3.x.y-mojang")
-        if (name.endsWith("-fabric")) extra["loomx.loom_version"] = if (name.startsWith("26.4")) "1.19.7" else "1.17-SNAPSHOT"
+        // 1.21.1 and 1.21.11 remap OneConfig, which Loom refuses to do for mods built with a newer Loom
+        val newerLoom = listOf("26.4.x-", "1.21.1-", "1.21.11-").any(name::startsWith)
+        if (name.endsWith("-fabric")) extra["loomx.loom_version"] = if (newerLoom) "1.19.7" else "1.17-SNAPSHOT"
     }
 }

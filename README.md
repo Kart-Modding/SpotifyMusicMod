@@ -36,7 +36,7 @@ That is all the setup.
 
 | Loader | Needs |
 |---|---|
-| **Fabric** | Fabric Loader 0.17+ and Fabric API. Mod Menu is optional (it gives you the settings screen) |
+| **Fabric** | Fabric Loader 0.17+ and Fabric API. Mod Menu is optional (it gives you the settings screen), and so is [OneConfig](https://modrinth.com/mod/oneconfig) |
 | **Quilt** | Quilt Loader with Fabric API (or QFAPI). Use the `-fabric` jar |
 | **NeoForge** | NeoForge for that version. Settings: Mods → Spoty Widget → Config |
 | **Forge** | Forge for that version. Settings: Mods → Spoty Widget → Config |
@@ -88,6 +88,10 @@ gantt
 
 Open the settings from Mod Menu (Fabric/Quilt) or from the config button on the Mods screen (NeoForge/Forge),
 then choose Spoty Widget. You can also edit `config/spotifywidget.json`.
+
+With OneConfig installed (Fabric jars for 1.21.1, 1.21.11 and 26.1 or newer), the same settings are in its menu, and its
+HUD editor can move and resize the widget and the lyrics separately. Turning the lyrics on there moves them out of
+the card. Lyrics inside the card move with the widget.
 
 The screen shows a live preview on the left and a searchable list on the right. **Move on screen** opens a
 visual editor: drag the widget, scroll to resize, arrow keys nudge, and it snaps to the guide lines unless you

@@ -14,6 +14,7 @@
     "client": [
       "dev.karton.spotifywidget.loader.fabric.FabricEntrypoint"
     ],
+    "oneconfig:config": ["dev.karton.spotifywidget.loader.fabric.OneConfigIntegration"],
     "modmenu": [
       "dev.karton.spotifywidget.loader.fabric.ModMenuIntegration"
     ]
@@ -27,6 +28,7 @@
     "minecraft": "${minecraft}"
   },
   "suggests": {
-    "modmenu": "*"
+    "modmenu": "*",
+    "oneconfig": "*"
   }
 }
