@@ -7,6 +7,7 @@ import dev.karton.spotifywidget.config.HudCorner;
 import dev.karton.spotifywidget.config.LongText;
 import dev.karton.spotifywidget.config.LyricsAppear;
 import dev.karton.spotifywidget.config.LyricsLatin;
+import dev.karton.spotifywidget.config.Placement;
 import dev.karton.spotifywidget.config.PopupStyle;
 import dev.karton.spotifywidget.config.TextCase;
 import dev.karton.spotifywidget.config.ThemeMode;
@@ -803,6 +804,17 @@ public final class WidgetRenderer {
         int x = Math.round((screenWidth - width) / 2f) + shift + config.lyricsShift;
         int y = Math.round(screenHeight - lyricsBase(config) - config.lyricsHeight - height);
         return new int[]{x, y, x + Math.round(width), y + Math.round(height)};
+    }
+
+    /** Where vanilla should draw the held item name, as the number it takes off the screen height. */
+    public static int itemNameBase(int vanilla) {
+        HudConfig config = HudConfig.get();
+        int base = config.enabled && config.layout == WidgetLayout.HOTBAR ? vanilla - HOTBAR_DROP : vanilla;
+        if (lyricsShown <= 0f || config.lyricsInCard()) return base;
+        // Vanilla draws it this much lower when there are no hearts
+        int lower = Canvas.statusBarsVisible() ? 0 : 14;
+        int raised = Placement.itemName(lyricsBox(0, 0), base - lower) + lower;
+        return base + Math.round((raised - base) * ease(lyricsShown));
     }
 
     private static void drawSubtitles(Canvas canvas, HudConfig config, Track track, float alpha) {

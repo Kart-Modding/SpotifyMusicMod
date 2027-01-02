@@ -5,6 +5,12 @@ package dev.karton.spotifywidget.config;
  * sits now, as {x0, y0, x1, y1} in GUI pixels. Positions are kept on the screen.
  */
 public final class Placement {
+    private static final int HOTBAR_HALF_WIDTH = 91;
+    /** Height the held item text can reach above the bottom of the screen when a mod adds lines to it. */
+    private static final int ITEM_TEXT_REACH = 100;
+    /** The item name itself and a gap below it. */
+    private static final int ITEM_NAME_ROOM = 13;
+
     private Placement() {
     }
 
@@ -39,6 +45,16 @@ public final class Placement {
 
     public static void lyricsY(HudConfig config, int[] box, double y, int screenHeight) {
         config.lyricsHeight += (int) Math.round(box[1] - clamp(y, screenHeight - (box[3] - box[1])));
+    }
+
+    /**
+     * Distance from the bottom of the screen to the top of the held item name, raised from the given one if the
+     * lyrics sit right above the hotbar. The lyrics box is measured from the middle of the bottom edge.
+     */
+    public static int itemName(int[] lyrics, int base) {
+        boolean overHotbar = lyrics[0] < HOTBAR_HALF_WIDTH && lyrics[2] > -HOTBAR_HALF_WIDTH;
+        if (!overHotbar || -lyrics[3] >= ITEM_TEXT_REACH) return base;
+        return Math.max(base, ITEM_NAME_ROOM - lyrics[1]);
     }
 
     private static HudCorner corner(boolean left, boolean top) {

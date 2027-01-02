@@ -127,7 +127,7 @@ hold Shift.
 | Case | As released | `UPPERCASE`, `lowercase`, `Capitalise` |
 | Long text | Scroll | Compact and cards: scroll or cut. Scroll speed and wait are adjustable |
 | Show lyrics | OFF | Lyrics in time with the song, from [LRCLIB](https://lrclib.net). Songs without synced lyrics show nothing |
-| Lyrics place | In the card | `In the card` or `Above hotbar`. The Above hotbar design always uses the second |
+| Lyrics place | In the card | `In the card` or `Above hotbar`. The Above hotbar design always uses the second. While lyrics show there, the held item name moves up above them |
 | Lyrics display | Always on | `Always on`, `15 seconds`, `5 seconds`. Separate from the widget: if the song info hides first, the lyrics take its place. Hidden while paused |
 | Lyrics appear | Ahead of time | `Ahead of time` shows the next lines early. `Per line` and `Per word` show each line or word only once it is sung. Songs without word timing go line by line |
 | Word by word | ON | Lights up each word as it is sung. Songs without word timing on LRCLIB light up line by line |

@@ -61,6 +61,13 @@ public final class PlacementCheck {
         Placement.lyricsY(config, box, 9999, HEIGHT);
         same(220, config.lyricsShift);
         same(-120, config.lyricsHeight);
+
+        // Lyrics at their normal place, from the middle of the bottom edge: the item name goes right above them
+        same(128, Placement.itemName(new int[]{-100, -115, 100, -76}, 59));
+        // Beside the hotbar, far above it, or lower than the name: it stays
+        same(59, Placement.itemName(new int[]{91, -115, 291, -76}, 59));
+        same(59, Placement.itemName(new int[]{-100, -139, 100, -100}, 59));
+        same(59, Placement.itemName(new int[]{-100, -39, 100, 0}, 59));
         System.out.println("ok");
     }
 
