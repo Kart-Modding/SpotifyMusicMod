@@ -1,7 +1,6 @@
 package dev.karton.spotifywidget.mixin;
 
 import dev.karton.spotifywidget.config.HudConfig;
-import dev.karton.spotifywidget.config.WidgetLayout;
 import dev.karton.spotifywidget.hud.WidgetRenderer;
 import net.minecraft.network.chat.Component;
 import org.spongepowered.asm.mixin.Mixin;
@@ -19,7 +18,8 @@ import net.minecraft.client.gui.Hud;
  * Two small tweaks to the vanilla HUD text:
  * <ul>
  *   <li>the held item name drops by {@link WidgetRenderer#HOTBAR_DROP} pixels while the
- *       "above hotbar" design is on, so it keeps its distance from the widget line;</li>
+ *       "above hotbar" design is on, so it keeps its distance from the widget line, and moves up
+ *       above the lyrics while those show over the hotbar;</li>
  *   <li>the "now playing" disc name is suppressed while the widget shows the record itself.</li>
  * </ul>
  */
@@ -34,10 +34,8 @@ public class HudTextMixin {
     @ModifyConstant(method = "extractSelectedItemName", constant = @Constant(intValue = 59), require = 0)
     //?} else
     /*@ModifyConstant(method = "renderSelectedItemName", constant = @Constant(intValue = 59), require = 0)*/
-    private int spotifywidget$lowerItemName(int original) {
-        HudConfig config = HudConfig.get();
-        if (!config.enabled || config.layout != WidgetLayout.HOTBAR) return original;
-        return original - WidgetRenderer.HOTBAR_DROP;
+    private int spotifywidget$moveItemName(int original) {
+        return WidgetRenderer.itemNameBase(original);
     }
 
     @Inject(method = "setNowPlaying", at = @At("HEAD"), cancellable = true)

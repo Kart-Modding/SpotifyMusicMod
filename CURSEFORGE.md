@@ -20,6 +20,7 @@
 
 ## Setup
 - **Fabric / Quilt** - needs [Fabric API](https://modrinth.com/mod/fabric-api) ([QFAPI](https://modrinth.com/mod/qsl) on Quilt); settings via [Mod Menu](https://modrinth.com/mod/modmenu) (optional)
+- **OneConfig** (optional, Fabric 1.21.1, 1.21.11 and 26.1+) - settings in its menu, and the widget and lyrics in its HUD editor
 - **NeoForge / Forge** - settings via *Mods → Spoty Widget → Config*
 - **Move on screen** in the settings - drag the widget, scroll to resize, arrow keys to nudge
 - **Arrow keys** in game - next and previous track, volume up and down; change them in *Options → Controls → Spoty Widget*
@@ -29,8 +30,9 @@
 - **Windows, Linux and macOS.** On macOS, allow Minecraft to control Spotify when asked (*System Settings → Privacy & Security → Automation*).
 - The Spotify desktop app must be running. Set Player to *Any player* to also show browsers, VLC and more.
 - Album art is looked up by artist and title on Deezer or iTunes. On Linux and macOS, Spotify provides the cover directly.
+- Lyrics are off by default. Turn on *Show lyrics* in the settings to look up time-synced lyrics by artist and title on LRCLIB.
 
-**Jar suffix:** `+1.21.1` `+1.21.3` `+1.21.4` `+1.21.5` `+1.21.8` `+1.21.10` `+1.21.11` `+26.1.2` `+26.2` `+26.3` `+26.4` (26.4: Fabric/Quilt only for now)
+**Jar suffix:** `+1.21.1` `+1.21.3` `+1.21.4` `+1.21.5` `+1.21.8` `+1.21.10` `+1.21.11` `+26.1.2` `+26.2` `+26.3` `+26.4.1`
 
 Also available on [Modrinth](https://modrinth.com/mod/spoty-widget). Source code on [GitHub](https://github.com/Kart-Modding/SpotifyMusicMod).
 

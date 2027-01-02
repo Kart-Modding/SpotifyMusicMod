@@ -36,7 +36,7 @@ That is all the setup.
 
 | Loader | Needs |
 |---|---|
-| **Fabric** | Fabric Loader 0.17+ and Fabric API. Mod Menu is optional (it gives you the settings screen) |
+| **Fabric** | Fabric Loader 0.17+ and Fabric API. Mod Menu is optional (it gives you the settings screen), and so is [OneConfig](https://modrinth.com/mod/oneconfig) |
 | **Quilt** | Quilt Loader with Fabric API (or QFAPI). Use the `-fabric` jar |
 | **NeoForge** | NeoForge for that version. Settings: Mods → Spoty Widget → Config |
 | **Forge** | Forge for that version. Settings: Mods → Spoty Widget → Config |
@@ -50,8 +50,7 @@ That is all the setup.
 ### Which jar do I need?
 
 Each row ships as `-fabric`, `-neoforge` and `-forge` jars, named
-`spotifywidget-<loader>-<mod version>+<version>.jar`. Quilt uses the Fabric jar. 26.4 is Fabric/Quilt
-only until NeoForge and Forge release for it.
+`spotifywidget-<loader>-<mod version>+<version>.jar`. Quilt uses the Fabric jar.
 
 | Jar suffix | Minecraft versions |
 |---|---|
@@ -65,7 +64,7 @@ only until NeoForge and Forge release for it.
 | `+26.1.2` | 26.1, 26.1.1, 26.1.2 |
 | `+26.2` | 26.2 |
 | `+26.3` | 26.3 |
-| `+26.4` | 26.4 (Fabric/Quilt only) |
+| `+26.4.1` | 26.4, 26.4.1 |
 
 ## When the widget shows
 
@@ -90,6 +89,10 @@ gantt
 Open the settings from Mod Menu (Fabric/Quilt) or from the config button on the Mods screen (NeoForge/Forge),
 then choose Spoty Widget. You can also edit `config/spotifywidget.json`.
 
+With OneConfig installed (Fabric jars for 1.21.1, 1.21.11 and 26.1 or newer), the same settings are in its menu, and its
+HUD editor can move and resize the widget and the lyrics separately. Turning the lyrics on there moves them out of
+the card. Lyrics inside the card move with the widget.
+
 The screen shows a live preview on the left and a searchable list on the right. **Move on screen** opens a
 visual editor: drag the widget, scroll to resize, arrow keys nudge, and it snaps to the guide lines unless you
 hold Shift.
@@ -107,8 +110,8 @@ hold Shift.
 | Start from | Lilac | Fills the custom colours from a preset |
 | Colours | Lilac preset | Background, song, artist, progress start and end, details |
 | Display | Always on | `Always on`, `15 seconds`, `5 seconds` |
-| Show at song start | ON | Timed modes: show when a track starts |
-| Show at song end | ON | Timed modes: show for the last seconds of a track |
+| Show at song start | ON | Timed modes, widget and lyrics: show when a track starts |
+| Show at song end | ON | Timed modes, widget and lyrics: show for the last seconds of a track |
 | Corner | Top left | Any of the four corners |
 | Scale | 1.00x | 0.5x to 2x |
 | Offset X / Y | 6 / 6 | Distance from the corner |
@@ -120,9 +123,22 @@ hold Shift.
 | Hide when paused | OFF | Hides the widget while playback is paused |
 | Dim when paused | ON | Fades the widget while paused |
 | Hide when idle | ON | Hides it after 3 minutes paused, adjustable |
-| Animations | ON | Pop-up style `Slide`, `Rise`, `Scale`, `Fade`, and its duration |
+| Animations | ON | Pop-up style `Slide`, `Rise`, `Scale`, `Fade`, and its duration. Also the sliding and fading of lyrics |
 | Case | As released | `UPPERCASE`, `lowercase`, `Capitalise` |
 | Long text | Scroll | Compact and cards: scroll or cut. Scroll speed and wait are adjustable |
+| Show lyrics | OFF | Lyrics in time with the song, from [LRCLIB](https://lrclib.net). Songs without synced lyrics show nothing |
+| Lyrics place | In the card | `In the card` or `Above hotbar`. The Above hotbar design always uses the second. While lyrics show there, the held item name moves up above them |
+| Lyrics display | Always on | `Always on`, `15 seconds`, `5 seconds`. Separate from the widget: if the song info hides first, the lyrics take its place. Hidden while paused |
+| Lyrics appear | Ahead of time | `Ahead of time` shows the next lines early. `Per line` and `Per word` show each line or word only once it is sung. Songs without word timing go line by line |
+| Word by word | ON | Lights up each word as it is sung. Songs without word timing on LRCLIB light up line by line |
+| Estimate words | OFF | Guesses when each word is sung on songs or lines without word timing, from the length of the words. Some words will be early or late |
+| Transliterate | Off | Spells lyrics in other alphabets with Latin letters: `Latin only`, `Original (Latin)` or `Latin (Original)`, like `사랑해 (saranghae)`. Japanese readings come from the [IPADIC](https://github.com/taku910/mecab/tree/master/mecab-ipadic) dictionary and can be wrong for unusual ones |
+| Lines | 3 | 1 to 5 lines at once |
+| Lyrics size / width | 1.00x / 200 px | A line that does not fit scrolls while it is sung. Card large keeps its own width |
+| Lyrics panel | ON | Above hotbar: background behind the lyrics |
+| Lyrics height | 0 | Above hotbar: moves the lyrics up, or down below zero |
+| Lyrics shift | 0 | Above hotbar: moves the lyrics left or right |
+| Lyrics timing | 0 s | Shifts lyrics that come early or late by up to 3 seconds |
 | Jukebox in widget | ON | Show a playing record instead of the desktop player |
 | Pause for jukebox | ON | Pause Spotify while a record plays and resume when it ends |
 | Player | Spotify only | Set to "Any player" to also read browsers, VLC, etc. |
@@ -185,9 +201,12 @@ You can turn off the widget part and the pause part separately in the settings.
 - **Album art**: Windows does not give usable cover art. The mod finds the cover by artist and title on
   Deezer, then on the iTunes search endpoint if Deezer has no match. Both are public and need no key.
   On Linux and macOS, Spotify publishes the real cover URL, and the mod uses it directly.
+- **Lyrics** (off by default): the mod searches [LRCLIB](https://lrclib.net) by artist and title, and picks
+  the version whose length matches the song, preferring one with word timing. It is public and needs
+  no key. Other versions of the song are used to correct word timing that is early or late.
 - The mod downloads, scales and rounds the album art on a background thread. It uploads the texture on the
   client tick, never during HUD rendering.
-- Everything that Mojang renamed between 1.21.1 and 26.4 is in `compat/`. Loader entrypoints (HUD layer,
+- Everything that Mojang renamed between 1.21.1 and 26.4.1 is in `compat/`. Loader entrypoints (HUD layer,
   key mappings, tick/shutdown events, config screen hook) are in `loader/`.
 - The mod is client only and never talks to the server you play on.
 
@@ -222,7 +241,7 @@ All other code is shared.
 
 ```
 src/main/java/dev/karton/spotifywidget/
-├── compat/   Mojang renames between 1.21.1 and 26.4
+├── compat/   Mojang renames between 1.21.1 and 26.4.1
 ├── config/   HudConfig, ConfigScreen, designs and corners
 ├── game/     JukeboxWatcher
 ├── hud/      WidgetRenderer, CoverArt

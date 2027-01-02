@@ -259,13 +259,14 @@ public class ConfigScreen extends Screen {
                 () -> config.backgroundOpacity, v -> config.backgroundOpacity = (int) v, v -> (int) v + "%", defaults.backgroundOpacity));
 
         all.add(section("When to show"));
-        BooleanSupplier timedMode = () -> config.displayMode.timed();
+        BooleanSupplier timedMode = () -> config.displayMode.timed() || (config.lyrics && config.lyricsDisplay.timed());
+        String timedWhy = "Only when Display or Lyrics display is timed.";
         all.add(choice("Display", "How long the widget stays on screen.", DisplayMode.values(),
                 () -> config.displayMode, v -> config.displayMode = v, defaults.displayMode));
         all.add(toggle("Song start", "Pop up when a song starts.", () -> config.showOnSongStart, v -> config.showOnSongStart = v, defaults.showOnSongStart)
-                .when(timedMode, "Only when Display is timed."));
+                .when(timedMode, timedWhy));
         all.add(toggle("Song end", "Pop up near the end of a song.", () -> config.showOnSongEnd, v -> config.showOnSongEnd = v, defaults.showOnSongEnd)
-                .when(timedMode, "Only when Display is timed."));
+                .when(timedMode, timedWhy));
         all.add(toggle("Hide when paused", "Hides the widget while paused.", () -> config.hidePaused, v -> config.hidePaused = v, defaults.hidePaused));
         all.add(toggle("Hide in menus", "Hides it in chat, inventory and menus.", () -> config.hideWithGui, v -> config.hideWithGui = v, defaults.hideWithGui));
         all.add(toggle("Dim when paused", "Fades the widget while paused.", () -> config.dimPaused, v -> config.dimPaused = v, defaults.dimPaused));
@@ -275,7 +276,7 @@ public class ConfigScreen extends Screen {
                 .when(() -> config.hideIdle, "Needs Hide when idle."));
 
         all.add(section("Animation"));
-        all.add(toggle("Animations", "Turns all widget animations on or off.", () -> config.animations, v -> config.animations = v, defaults.animations));
+        all.add(toggle("Animations", "Turns all widget and lyrics animations on or off.", () -> config.animations, v -> config.animations = v, defaults.animations));
         all.add(choice("Pop-up style", "How the widget appears.", PopupStyle.values(),
                 () -> config.popupStyle, v -> config.popupStyle = v, defaults.popupStyle)
                 .when(() -> config.animations, "Needs Animations."));
@@ -294,6 +295,47 @@ public class ConfigScreen extends Screen {
                 () -> config.scrollSpeed, v -> config.scrollSpeed = (int) v, v -> (int) v + " px/s", defaults.scrollSpeed).when(scrolling, scrollWhy));
         all.add(slider("Wait at ends", "Pause at each end of the scroll.", 0, 5, 0.5,
                 () -> config.scrollHold, v -> config.scrollHold = (float) v, v -> String.format(Locale.ROOT, "%.1f s", v), defaults.scrollHold).when(scrolling, scrollWhy));
+
+        all.add(section("Lyrics"));
+        BooleanSupplier lyrics = () -> config.lyrics;
+        String lyricsWhy = "Needs Show lyrics.";
+        all.add(toggle("Show lyrics", "Lyrics in time with the song. Looks up the song and artist on lrclib.net.",
+                () -> config.lyrics, v -> config.lyrics = v, defaults.lyrics));
+        all.add(choice("Lyrics place", "Part of the widget, or in the middle like subtitles.",
+                LyricsPlace.values(), () -> config.lyricsPlace, v -> config.lyricsPlace = v, defaults.lyricsPlace)
+                .when(() -> config.lyrics && config.layout != WidgetLayout.HOTBAR, "Needs Show lyrics and a design with a card."));
+        all.add(choice("Lyrics display", "How long the lyrics stay while a song plays. If the song info hides first, they take its place.", DisplayMode.values(),
+                () -> config.lyricsDisplay, v -> config.lyricsDisplay = v, defaults.lyricsDisplay).when(lyrics, lyricsWhy));
+        all.add(choice("Lyrics appear", "Show the next lines early, or show each line or word only once it is sung. Songs without word timing go line by line.",
+                LyricsAppear.values(), () -> config.lyricsAppear, v -> config.lyricsAppear = v, defaults.lyricsAppear).when(lyrics, lyricsWhy));
+        all.add(toggle("Word by word", "Lights up each word as it is sung. Songs without word timing light up line by line.",
+                () -> config.lyricsWords, v -> config.lyricsWords = v, defaults.lyricsWords)
+                .when(() -> config.lyrics && config.lyricsAppear != LyricsAppear.WORD, "Needs Show lyrics, and Lyrics appear not set to Per word."));
+        all.add(toggle("Estimate words", "Guesses when each word is sung if a song has no word timing. Some words will be early or late.",
+                () -> config.lyricsEstimate, v -> config.lyricsEstimate = v, defaults.lyricsEstimate)
+                .when(() -> config.lyrics && (config.lyricsWords || config.lyricsAppear == LyricsAppear.WORD),
+                        "Needs Show lyrics, and Word by word or Lyrics appear set to Per word."));
+        all.add(choice("Transliterate", "Spells Japanese, Korean, Chinese, Russian and more with Latin letters, alone or next to the original. Raise Lyrics width to fit both.",
+                LyricsLatin.values(), () -> config.lyricsLatin, v -> config.lyricsLatin = v, defaults.lyricsLatin).when(lyrics, lyricsWhy));
+        all.add(slider("Lines", "How many lines to show at once.", 1, 5, 1,
+                () -> config.lyricsLines, v -> config.lyricsLines = (int) v, v -> String.valueOf((int) v), defaults.lyricsLines).when(lyrics, lyricsWhy));
+        all.add(slider("Lyrics size", "Size of the lyrics.", 0.5, 2, 0.05,
+                () -> config.lyricsScale, v -> config.lyricsScale = (float) v, v -> String.format(Locale.ROOT, "%.2fx", v), defaults.lyricsScale).when(lyrics, lyricsWhy));
+        all.add(slider("Lyrics width", "Room for each line. Longer lines scroll. Card large keeps its own width.", 100, 480, 5,
+                () -> config.lyricsWidth, v -> config.lyricsWidth = (int) v, v -> (int) v + " px", defaults.lyricsWidth).when(lyrics, lyricsWhy));
+        all.add(toggle("Lyrics panel", "Draws the widget background behind the lyrics.",
+                () -> config.lyricsBackground, v -> config.lyricsBackground = v, defaults.lyricsBackground)
+                .when(() -> config.lyrics && !config.lyricsInCard(), "Only for lyrics above the hotbar."));
+        all.add(slider("Lyrics height", "Moves the lyrics up, or down below zero.",
+                -WidgetRenderer.lyricsBase(config), Math.max(100, this.height), 1,
+                () -> config.lyricsHeight, v -> config.lyricsHeight = (int) v, v -> String.valueOf((int) v), defaults.lyricsHeight)
+                .when(() -> config.lyrics && !config.lyricsInCard(), "Only for lyrics above the hotbar."));
+        all.add(slider("Lyrics shift", "Moves the lyrics left or right.",
+                -Math.max(100, this.width / 2), Math.max(100, this.width / 2), 1,
+                () -> config.lyricsShift, v -> config.lyricsShift = (int) v, v -> String.valueOf((int) v), defaults.lyricsShift)
+                .when(() -> config.lyrics && !config.lyricsInCard(), "Only for lyrics above the hotbar."));
+        all.add(slider("Lyrics timing", "Raise it when lyrics come late, lower it when they come early.", -3000, 3000, 50,
+                () -> config.lyricsOffset, v -> config.lyricsOffset = (int) v, v -> String.format(Locale.ROOT, "%+.2f s", v / 1000), defaults.lyricsOffset).when(lyrics, lyricsWhy));
 
         all.add(section("Jukebox"));
         all.add(toggle("Show jukebox", "Shows a nearby record in the widget.", () -> config.jukeboxWidget, v -> config.jukeboxWidget = v, defaults.jukeboxWidget));
